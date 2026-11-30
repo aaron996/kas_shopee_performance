@@ -341,3 +341,37 @@ test('summary endpoint view=reverse-report needs a login and returns the packed 
   assert.equal(res.body.history.rows.length, 1);
   assert.equal(res.body.backlog.rows.length, 0);
 });
+
+test('summary endpoint view=reverse-caption returns the Telegram caption built from the Reverse history', async () => {
+  const handler = createSnapshotSummaryHandler({
+    readConfig: () => ({ secret: SECRET, supabaseUrl: 'https://x', serviceRoleKey: 'k' }),
+    createServiceClient: () => ({}),
+    fetchReverse: async () => ({
+      history: [{ report_date: '2026-09-27', region: 'HNO', hub: 'Bưu cục X', hub_type: 'BC', client_name: 'SPE Reverse', mau_pu: 10, ontime_pu_opr: 0, pud: 5 }],
+      backlog: []
+    }),
+    now: () => NOW
+  });
+  const { token } = issueSnapshotToken(SECRET, NOW);
+  const res = createResponse();
+  await handler({ method: 'GET', url: `/api/snapshot-summary?view=reverse-caption&token=${encodeURIComponent(token)}` }, res);
+  assert.equal(res.statusCode, 200);
+  assert.match(res.body.caption, /^Tỷ lệ LTC ngày 27\/09:\n- AHM đạt –\n- BC đạt 50\.0%/);
+  assert.match(res.body.caption, /Toàn Quốc L7D:\nLTC đạt 50\.0%$/);
+});
+
+test('summary endpoint view=reverse-caption needs a token and answers 404 without history', async () => {
+  const base = {
+    readConfig: () => ({ secret: SECRET, supabaseUrl: 'https://x', serviceRoleKey: 'k' }),
+    createServiceClient: () => ({}),
+    fetchReverse: async () => ({ history: [], backlog: [] }),
+    now: () => NOW
+  };
+  const denied = createResponse();
+  await createSnapshotSummaryHandler(base)({ method: 'GET', url: '/api/snapshot-summary?view=reverse-caption&token=1.x' }, denied);
+  assert.equal(denied.statusCode, 401);
+  const { token } = issueSnapshotToken(SECRET, NOW);
+  const empty = createResponse();
+  await createSnapshotSummaryHandler(base)({ method: 'GET', url: `/api/snapshot-summary?view=reverse-caption&token=${encodeURIComponent(token)}` }, empty);
+  assert.equal(empty.statusCode, 404);
+});

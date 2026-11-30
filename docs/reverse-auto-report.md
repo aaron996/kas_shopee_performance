@@ -15,6 +15,29 @@ https://kas-shopee-performance.vercel.app/snapshot?report=reverse&table=all&toke
 Token lấy ở `POST /api/snapshot-token` như các ảnh khác. Không cần `client`: Reverse luôn là `SPE Reverse`. Ảnh rộng khoảng 1.450 px, chụp
 với viewport ≥ 1.500 px và chụp full page (chiều cao khoảng 1.050 px).
 
+## Caption kèm ảnh
+
+Caption là tin nhắn dựng sẵn, LTC = lấy thành công = % PUD của bảng "Loại Hub" (`buildReverseCaption` trong `src/utils/reverseAutoReport.js`):
+
+```
+Tỷ lệ LTC ngày dd/MM:
+- AHM đạt x.x%
+- BC đạt x.x%
+- BC KD đạt x.x%
+—————————————
+Toàn quốc ngày dd/MM:
+LTC đạt x.x%
+—————————————
+Toàn Quốc L7D:
+LTC đạt x.x%
+```
+
+- Ngày là ngày mới nhất có trong `kas_reverse_history` (không ghi "N-1" để dữ liệu trễ nhìn là biết). Loại Hub không có đơn hôm đó hiện `–`.
+- Toàn quốc = dòng Tổng của bảng Loại Hub, gồm mọi loại Hub (AHM, BC, BC KD, GXT, KHL…), nên lớn hơn tổng ba dòng liệt kê.
+- L7D = tổng `pud` / tổng `mau_pu` của 7 ngày (cộng tử và mẫu rồi mới chia, không lấy trung bình tỷ lệ theo ngày).
+- n8n lấy caption bằng `GET /api/snapshot-summary?view=reverse-caption&token=<token>` → `{ caption }` (cùng token với ảnh; 404 khi chưa có lịch sử).
+  Gửi `caption` làm caption của `sendPhoto` thay cho chuỗi tự ghép ở node `Tao URL anh` (giới hạn caption Telegram 1024 ký tự, tin này khoảng 200).
+
 ## Nguồn và cách tính
 
 - **% PUD / vol**: bảng `kas_reverse_history` (datajob `data_job_daily_reverse`, tab `reverse` → Apps Script `syncReverseHistory`).

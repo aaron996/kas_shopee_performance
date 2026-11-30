@@ -5,6 +5,7 @@ import { ChatError, toPublicError } from '../server/chat/errors.js';
 import { readSnapshotConfig, createSnapshotServiceClient, resolveSnapshotRequest } from '../server/snapshot/request.js';
 import { sendJson } from '../server/chat/sse.js';
 import { scopeSnapshotRows, scopeHnoReportRows, SNAPSHOT_VIEWS } from '../src/utils/snapshotView.js';
+import { buildReverseCaption } from '../src/utils/reverseAutoReport.js';
 import { buildExecutiveSummary, formatExecutiveSummary, formatExecutiveSummaryMarkdown } from '../src/utils/executiveSummary.js';
 
 // "Nhận xét D-1" for the n8n daily Telegram report: the same text as the
@@ -12,6 +13,8 @@ import { buildExecutiveSummary, formatExecutiveSummary, formatExecutiveSummaryMa
 // every vùng and hub type — the dashboard's default scope).
 // `?view=reverse-report` is the same data the /snapshot Reverse pictures embed, for the in-app
 // "Báo cáo tự động" tab; it is gated by the user's login (Bearer), not the snapshot token.
+// `?view=reverse-caption&token=…` returns { caption }: the Telegram caption of the Reverse picture (LTC by hub type, nationwide D-1 and L7D),
+// built from the same history rows as the picture so the two always agree.
 // `?view=hno-rows&report=pick|deli` instead returns the rows of the HNO Telegram
 // report, scoped like the dashboard (see scopeHnoReportRows). It lives here to
 // stay under Vercel Hobby's 12-function cap.
@@ -51,6 +54,22 @@ export function createSnapshotSummaryHandler(dependencies = {}) {
     if (request.error) {
       const { status, ...error } = request.error;
       sendJson(res, status, { error });
+      return;
+    }
+
+    if (new URL(req.url, 'http://localhost').searchParams.get('view') === 'reverse-caption') {
+      try {
+        const { history } = await fetchReverse(createServiceClient(config), now());
+        const caption = buildReverseCaption(history);
+        if (!caption) {
+          sendJson(res, 404, { error: { code: 'SNAPSHOT_NO_DATA', message: 'Chưa có lịch sử Reverse.' } });
+          return;
+        }
+        sendJson(res, 200, { caption });
+      } catch (error) {
+        console.error('Reverse caption failed:', error);
+        sendJson(res, 503, { error: { code: 'SNAPSHOT_READ_FAILED', message: 'Không đọc được dữ liệu báo cáo.' } });
+      }
       return;
     }
 

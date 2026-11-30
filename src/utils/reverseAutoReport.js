@@ -2,7 +2,7 @@
 // Hai nguồn: kas_reverse_history (% PUD, vol theo ngày) và kas_reverse_backlog (ảnh backlog hằng ngày). Logic nằm ở đây,
 // thuần hàm, để /snapshot và tab "Báo cáo tự động" dùng chung và test được.
 import { MIEN_REGIONS, MIEN_ORDER } from '../data/defaultDataset.js';
-import { normalizeDashboardRows, getHubType, canonicalHubType, khlRegionOf, KHL_HUB_TYPE } from './dataProcessor.js';
+import { normalizeDashboardRows, getHubType, canonicalHubType, khlRegionOf, KHL_HUB_TYPE, formatPct } from './dataProcessor.js';
 
 export const REPORT_DAYS = 7;
 // Gán lấy theo đội pick: liệt kê đủ mọi kho BC KD (KA không cắt top).
@@ -157,4 +157,34 @@ export function buildReverseSheet(historyRows, backlogRows) {
     tables: tables.dates.length ? tables : null,
     backlog: buildBacklogTable(backlogRows, historyRows)
   };
+}
+
+const CAPTION_HUB_TYPES = ['AHM', 'BC', 'BC KD'];
+const CAPTION_DIVIDER = '—————————————';
+const shortDate = day => `${day.slice(8, 10)}/${day.slice(5, 7)}`;
+
+/**
+ * Caption gửi kèm ảnh Telegram (LTC = lấy thành công = % PUD của bảng "Loại Hub"): từng loại Hub và Toàn quốc ở ngày mới nhất có trong
+ * lịch sử, rồi Toàn quốc 7 ngày (cộng tử và mẫu cả cửa sổ rồi mới chia, không lấy trung bình bảy tỷ lệ). "Toàn quốc" là dòng Tổng của
+ * bảng Loại Hub, gồm mọi loại Hub (AHM, BC, BC KD, GXT, KHL…) nên lớn hơn tổng ba dòng liệt kê. Ngày ghi theo dữ liệu thật,
+ * không ghi "N-1", để dữ liệu trễ nhìn là biết. Trả null khi chưa có lịch sử.
+ */
+export function buildReverseCaption(historyRows) {
+  const tables = buildPudTables(historyRows);
+  if (!tables.dates.length) return null;
+  const partner = tables.sections.find(section => section.key === 'partner');
+  const last = tables.dates.length - 1;
+  const day = shortDate(tables.dates[last]);
+  const hubRate = label => partner.rows.find(row => row.label === label)?.cells[last].rate ?? null;
+  const window = partner.total.cells.reduce((acc, cell) => ({ vol: acc.vol + cell.vol, pud: acc.pud + cell.pud }), { vol: 0, pud: 0 });
+  return [
+    `Tỷ lệ LTC ngày ${day}:`,
+    ...CAPTION_HUB_TYPES.map(label => `- ${label} đạt ${formatPct(hubRate(label))}`),
+    CAPTION_DIVIDER,
+    `Toàn quốc ngày ${day}:`,
+    `LTC đạt ${formatPct(partner.total.cells[last].rate)}`,
+    CAPTION_DIVIDER,
+    'Toàn Quốc L7D:',
+    `LTC đạt ${formatPct(pudRateOf(window.vol, window.pud))}`
+  ].join('\n');
 }

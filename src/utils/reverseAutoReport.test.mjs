@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildReverseSheet, buildPudTables, buildBacklogTable, hubNamesByWhId, pudRateOf, provinceOfHub, reportDates } from './reverseAutoReport.js';
+import { buildReverseCaption, buildReverseSheet, buildPudTables, buildBacklogTable, hubNamesByWhId, pudRateOf, provinceOfHub, reportDates } from './reverseAutoReport.js';
 
 const hist = (report_date, region, hub, hub_type, mau_pu, pud, wh_id = null) => ({ report_date, region, hub, hub_type, client_name: 'SPE Reverse', mau_pu, ontime_pu_opr: 999, pud, wh_id });
 const day = n => `2026-11-${String(n).padStart(2, '0')}`;
@@ -123,4 +123,32 @@ test('buildReverseSheet keeps each half independent: no history → no tables, n
   const only = buildReverseSheet([hist(day(1), 'HNO', 'B', 'BC', 10, 5)], []);
   assert.ok(only.tables);
   assert.equal(only.backlog, null);
+});
+
+test('caption: LTC by hub type and nationwide on the latest day, then nationwide over the window (pooled, not averaged)', () => {
+  const rows = [
+    hist(day(1), 'HNO', 'Kho AHM', 'Ahamove', 100, 50),
+    hist(day(2), 'HNO', 'Kho AHM', 'Ahamove', 100, 80),
+    hist(day(2), 'HNO', 'Bưu cục X', 'BC', 100, 60),
+    hist(day(2), 'HNO', '(HNO) KD Dương Nội', 'BC KD', 50, 25),
+    hist(day(2), 'HNO', 'Kho GXT', 'GXT', 50, 35)
+  ];
+  assert.equal(buildReverseCaption(rows), [
+    'Tỷ lệ LTC ngày 02/11:',
+    '- AHM đạt 80.0%',
+    '- BC đạt 60.0%',
+    '- BC KD đạt 50.0%',
+    '—————————————',
+    'Toàn quốc ngày 02/11:',
+    'LTC đạt 66.7%',
+    '—————————————',
+    'Toàn Quốc L7D:',
+    'LTC đạt 62.5%'
+  ].join('\n'));
+});
+
+test('caption: a hub type without orders on the latest day shows – and no history gives null', () => {
+  const rows = [hist(day(1), 'HNO', 'Bưu cục X', 'BC', 10, 5), hist(day(2), 'HNO', 'Bưu cục X', 'BC', 10, 5)];
+  assert.match(buildReverseCaption(rows), /- AHM đạt –\n/);
+  assert.equal(buildReverseCaption([]), null);
 });
