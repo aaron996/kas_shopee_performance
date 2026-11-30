@@ -1,6 +1,7 @@
 -- KAS-291: SPE Reverse (client 224845) 1st Pickup / OPR / PUD theo hub-ngày, 14 ngày gần nhất (datajob data_job_daily_reverse, sync hằng ngày D-14..D-1).
 -- Cập nhật 27/11/2026: tính theo NGÀY HẸN LẤY (loaddate_final). mau_pu dùng chung cho 1st Pickup, OPR và PUD;
--- pud = số đơn MỚI của ngày d (ngày hẹn lấy = d) được lấy ĐÚNG ngày d (pick_date = d; không tính đơn tồn, không tính đơn lấy sớm trước ngày hẹn), nên pud <= mau_pu;
+-- pud = số đơn MỚI của ngày d (ngày hẹn lấy = d) đã lấy thành công tính tới lúc chạy datajob, bất kể lấy ngày nào (pick_date IS NOT NULL; không tính đơn tồn), nên pud <= mau_pu.
+-- ontime_pu_opr chỉ tính đơn lấy tới hết ngày d (pick_date <= d), vì vậy PUD >= OPR: D-1 hai số bằng nhau, D-2 trở đi PUD cao hơn do đơn lấy bù;
 -- mau_pud = COUNT(*) của pool (đơn tồn + đơn mới) dùng cho tab Backlog. PUD hiển thị = pud / mau_pu.
 -- Ngày hẹn lấy = ngày lớn hơn giữa LoadDate (hoặc OrderDate) và ngày theo giờ tạo đơn (trước 16h = D0, từ 16h = D+1).
 -- Lọc shopee_business_type = 1 hoặc NULL. DropAtStation: tính cho BC được gán đầu tiên.
@@ -113,7 +114,7 @@ SELECT /*+ SET_VAR(cbo_cte_reuse_rate=0) */
     SUM(is_new) AS mau_pu,
     SUM(is_first_ontime) AS ontime_pu_1st,
     SUM(is_picked * is_new) AS ontime_pu_opr,
-    SUM(CASE WHEN is_new = 1 AND pick_date = d THEN 1 ELSE 0 END) AS pud,
+    SUM(CASE WHEN is_new = 1 AND pick_date IS NOT NULL THEN 1 ELSE 0 END) AS pud,
     'SPE Reverse' AS client_name,
     COUNT(*) AS mau_pud,
     wh_id_final AS wh_id,
