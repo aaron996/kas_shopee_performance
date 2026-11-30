@@ -1,13 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildReverseSheet, buildOprTables, buildBacklogTable, hubNamesByWhId, oprRateOf, provinceOfHub, reportDates } from './reverseAutoReport.js';
+import { buildReverseSheet, buildPudTables, buildBacklogTable, hubNamesByWhId, pudRateOf, provinceOfHub, reportDates } from './reverseAutoReport.js';
 
-const hist = (report_date, region, hub, hub_type, mau_pu, opr, wh_id = null) => ({ report_date, region, hub, hub_type, client_name: 'SPE Reverse', mau_pu, ontime_pu_opr: opr, pud: 999, wh_id });
+const hist = (report_date, region, hub, hub_type, mau_pu, pud, wh_id = null) => ({ report_date, region, hub, hub_type, client_name: 'SPE Reverse', mau_pu, ontime_pu_opr: 999, pud, wh_id });
 const day = n => `2026-11-${String(n).padStart(2, '0')}`;
 
-test('% OPR is ontime_pu_opr / mau_pu and null when there is no sample', () => {
-  assert.equal(oprRateOf(100, 85), 85);
-  assert.equal(oprRateOf(0, 5), null);
+test('% PUD is pud / mau_pu, can exceed 100 and is null when there is no sample', () => {
+  assert.equal(pudRateOf(100, 85), 85);
+  assert.equal(pudRateOf(100, 120), 120, 'pud không là tập con của mau_pu nên không cắt ở 100%');
+  assert.equal(pudRateOf(0, 5), null);
 });
 
 test('province comes from the code in the hub name (BDU joins HCM, VPH joins Phú Thọ, unknown codes stay visible)', () => {
@@ -34,7 +35,7 @@ test('three sections: by hub type, BC KD by province, by region; each Tổng cou
     hist(day(1), 'HCM', '(HCM) A', 'BC', 40, 30),
     hist(day(2), 'HNO', '(HNO) KD Dương Nội', 'BC KD', 0, 0)
   ];
-  const t = buildOprTables(rows);
+  const t = buildPudTables(rows);
   assert.deepEqual(t.dates, [day(1), day(2)]);
   assert.deepEqual(t.sections.map(s => s.key), ['partner', 'province', 'region']);
 
@@ -45,7 +46,7 @@ test('three sections: by hub type, BC KD by province, by region; each Tổng cou
   assert.equal(partner.rows[2].vol7, 15, 'vol7 = tổng đơn mới cả cửa sổ');
   assert.equal(partner.total.vol7, 105);
   assert.equal(partner.total.cells[0].vol, 105);
-  assert.equal(partner.total.cells[0].opr, 74);
+  assert.equal(partner.total.cells[0].pud, 74);
 
   const province = section(t, 'province');
   assert.deepEqual(province.rows.map(r => r.label), ['Hà Nội', 'Hồ Chí Minh'], 'tỉnh theo vol giảm dần');
@@ -65,7 +66,7 @@ test('regions follow the dashboard normalisation; KHL, GXT and unknown regions f
     hist(day(1), 'N/A', 'C', 'BC', 2, 1),
     hist(day(1), 'TNG', 'D', 'BC', 0, 0)
   ];
-  const t = buildOprTables(rows);
+  const t = buildPudTables(rows);
   const region = section(t, 'region');
   assert.deepEqual(region.rows.map(r => r.label), ['HNO', 'Khác']);
   assert.equal(region.rows[1].cells[0].vol, 7);

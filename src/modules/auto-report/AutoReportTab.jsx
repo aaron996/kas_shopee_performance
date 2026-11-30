@@ -12,7 +12,7 @@ import './reverseReport.css';
 // Trạng thái chờ khởi tạo từ render đầu; refresh giữ dữ liệu cũ; lỗi cho thử lại.
 export default function AutoReportTab({ dataEnabled = true, userEmail = '' }) {
   const showToast = useToast();
-  // Cùng cài đặt tô màu `popr` với bảng OPR ở Chi tiết Vùng/Hub (khoá lưu theo tài khoản).
+  // Cùng cài đặt tô màu `pud` với bảng PUD ở Chi tiết Vùng/Hub (khoá lưu theo tài khoản).
   const { rules: formattingRules, save: saveFormatting, preview: previewFormatting } = useKpiFormatting(userEmail);
   const [state, setState] = useState({ status: dataEnabled ? 'loading' : 'ready', model: null, error: null });
   const [attempt, setAttempt] = useState(0);
@@ -52,11 +52,11 @@ export default function AutoReportTab({ dataEnabled = true, userEmail = '' }) {
       )}
       <div className="rar-tab-bar">
         <p className="rar-tab-intro">SPE Reverse · đúng tấm hình gửi vào group Telegram mỗi ngày.</p>
-        <KpiFormattingControl key={`${userEmail}:popr`} metricKey="popr" label="OPR" rule={formattingRules.popr} onPreview={previewFormatting}
+        <KpiFormattingControl key={`${userEmail}:pud`} metricKey="pud" label="PUD" rule={formattingRules.pud} onPreview={previewFormatting}
           onSave={(key, rule) => { saveFormatting(key, rule); showToast('Đã lưu cài đặt tô màu.', { tone: 'success' }); }} />
       </div>
       {model?.tables || model?.backlog
-        ? <div className="rar-scroll"><ReverseReportSheet tables={model.tables} backlog={model.backlog} formattingRule={formattingRules.popr} /></div>
+        ? <div className="rar-scroll"><ReverseReportSheet tables={model.tables} backlog={model.backlog} formattingRule={formattingRules.pud} /></div>
         : <p className="rar-state">Chưa có dữ liệu Reverse trong 10 ngày gần nhất.</p>}
     </div>
   );

@@ -3,7 +3,7 @@
 Báo cáo hằng ngày cho team KA, gửi vào group Telegram bằng ảnh chụp của trang `/snapshot` (cùng luồng với
 [n8n-snapshot.md](n8n-snapshot.md)). **Một tấm hình** giống file mẫu KA, kiểu dáng theo design system của app (token, thẻ metric-block, đầu bảng như mtx-table):
 
-- Cột trái, % OPR (lấy hàng đúng hạn) 7 ngày gần nhất + cột Vol 7N (tổng đơn mới 7 ngày): theo loại Hub (AHM, BC, BC KD, GXT, KHL), BC KD theo tỉnh,
+- Cột trái, % PUD (đơn đã lấy tới hết ngày / đơn mới trong ngày, theo ngày hẹn lấy; xem [reverse-pud.md](reverse-pud.md)) 7 ngày gần nhất + cột Vol 7N (tổng đơn mới 7 ngày): theo loại Hub (AHM, BC, BC KD, GXT, KHL), BC KD theo tỉnh,
   Nationwide theo vùng; mỗi bảng có dòng Tổng.
 - Cột phải, **Gán lấy** BC KD theo kho (đội pick): đủ mọi kho chia hai nửa cạnh nhau, xếp theo cột Gán 0 giảm dần, cột Gán 0 / 1–2 / ≥3 lần và Tổng (cộng ba cột = backlog tuyệt đối), chỉ tính đơn tồn ≤ 7 ngày; kho chỉ còn đơn tồn quá 7 ngày không hiện;
   dòng Tổng BC KD nằm ngay dưới tiêu đề.
@@ -17,12 +17,13 @@ với viewport ≥ 1.500 px và chụp full page (chiều cao khoảng 1.050 px)
 
 ## Nguồn và cách tính
 
-- **% OPR / vol**: bảng `kas_reverse_history` (datajob `data_job_daily_reverse`, tab `reverse` → Apps Script `syncReverseHistory`).
-  % OPR = `ontime_pu_opr / mau_pu` (định nghĩa OPR của app). Đúng chỉ số cột % của file mẫu KA ("Ontime Success"): tổng 05/11 ra 42,45% so với 42,48% của KA.
+- **% PUD / vol**: bảng `kas_reverse_history` (datajob `data_job_daily_reverse`, tab `reverse` → Apps Script `syncReverseHistory`).
+  % PUD = `SUM(pud) / SUM(mau_pu)` (định nghĩa PUD của app, `metricGlossary.js`); `pud` không là tập con của `mau_pu` nên tỷ lệ có thể vượt 100% (không cắt).
+  Trước đây cột trái là % OPR (`ontime_pu_opr / mau_pu`), đối chiếu được với cột "Ontime Success" của file mẫu KA (05/11: 42,45% so với 42,48%); đã đổi sang PUD theo yêu cầu.
   Vol = `mau_pu`. Dữ liệu tính đến D-1; ảnh lấy 7 ngày mới nhất có trong bảng.
 - **Backlog BCKD**: snapshot mới nhất của `kas_reverse_backlog` (datajob `data_job_daily_reverse_backlog`, tab `reverse_backlog` →
   `syncReverseBacklog`). Bucket gán lấy giữ nguyên của job: `0 / 1-2 / 3+`. Chỉ lấy tuổi tồn `1-3` + `4-7` (≤ 7 ngày); nhóm `8-14` không dùng. Mẫu KA không có cột tuổi tồn.
-- Mỗi bảng % OPR/vol có Tổng riêng từ các dòng nguồn của bảng đó. Vùng, KHL, CK, GXT đi qua
+- Mỗi bảng % PUD/vol có Tổng riêng từ các dòng nguồn của bảng đó. Vùng, KHL, CK, GXT đi qua
   `normalizeDashboardRows` như dashboard; GXT, KHL và đơn chưa rõ vùng gộp vào dòng "Khác" của bảng vùng. Tỉnh của BC KD lấy từ mã trong tên kho (`(HNO) KD …` → Hà Nội, `PROVINCE_BY_CODE`), mã lạ hiện nguyên mã. BCKD của backlog nhận theo `hub_type = KD` (job tự gắn), kho KHL theo `wh_id`.
 - **Tên kho**: backlog chỉ có `wh_id`; tên lấy từ `kas_reverse_history.hub` theo `wh_id` (cột mới, migration
   `20261120090000_kas_reverse_history_wh_id.sql`). Chưa có tên thì hiện `Kho <wh_id>`.
@@ -67,13 +68,13 @@ Module `auto-report` (sidebar, nhóm Operation insights, ngay dưới "Đơn ngh
   Gộp vào `snapshot-summary` để giữ `api/` dưới giới hạn 12 function của Vercel Hobby.
 - Không có `requiredDatasets` (không dùng dataset chung); tab tự giữ trạng thái chờ: skeleton `LoadingScreen` ngay từ render đầu, giữ dữ liệu cũ khi tải lại,
   báo lỗi + "Thử lại". Chỉ hiện "Chưa có …" sau khi tải xong mà thật sự rỗng.
-- Nút bảng màu (cạnh phần giới thiệu) tô các ô % OPR, dùng chung cài đặt `popr` với Chi tiết Vùng/Hub; mặc định tô theo thang min → max của từng bảng, xem [kpi-conditional-formatting.md](kpi-conditional-formatting.md). Ảnh gửi Telegram dùng thang mặc định.
+- Nút bảng màu (cạnh phần giới thiệu) tô các ô % PUD, dùng chung cài đặt `pud` với Chi tiết Vùng/Hub; mặc định tô theo thang min → max của từng bảng, xem [kpi-conditional-formatting.md](kpi-conditional-formatting.md). Ảnh gửi Telegram dùng thang mặc định.
 - Header ẩn Client/Vùng/Loại Hub và CSV qua `scopeSupport.js` (`SCOPE_FILTERLESS_TABS`). Bảng riêng, không dùng `KpiMatrixTable`: xem ngoại lệ trong `DESIGN.md`.
 
 ## Khác biệt so với file mẫu KA (chưa xử lý được)
 
 - **Gán lấy**: job backlog chỉ có nhóm `0 / 1-2 / 3+`, mẫu của KA tách 0 / 1 / 2 / 3.
-- Chỉ số % của mẫu là OPR (không phải PUD): đối chiếu 30/10–05/11 với `kas_reverse_history` lệch dưới 1 điểm % (dữ liệu job được ghi lại sau đó).
+- Chỉ số % của mẫu KA là OPR, còn báo cáo hiện là PUD nên không còn đối chiếu trực tiếp với mẫu. Đối chiếu cũ (OPR) 30/10–05/11 với `kas_reverse_history` lệch dưới 1 điểm % (dữ liệu job được ghi lại sau đó).
 
 ## n8n
 
@@ -83,7 +84,7 @@ Khi bật bản KAN8N phải tắt bản cũ, nếu không tin gửi hai lần.
 
 Cron `15 9 * * *`, múi giờ Asia/Ho_Chi_Minh. Apps Script ghi `reverse` ~09:00-09:15 và `reverse_backlog` ~09:15-09:30, nên nếu ảnh có
 "Gán lấy" cũ thì dời cron sang ≥ 09:35 (khuyến nghị ở mục Lịch chạy):
-`Get Snapshot Token` (thử lại 3 lần) → `Tao URL anh` (`report=reverse&table=all`, caption "Báo cáo SPE Reverse đến dd/MM…") →
+`Get Snapshot Token` (thử lại 3 lần) → `Tao URL anh` (`report=reverse&table=all`, caption "Báo cáo SPE Reverse đến dd/MM: % PUD 7 ngày và gán lấy BC KD") →
 `Fetch Screenshot` (`ws.ahamove.com/pptraas`, viewport 1500, full page, thử lại 3 lần) → gửi ảnh song song tới hai group:
 
 | Node | Group | Chat id |
