@@ -1,10 +1,11 @@
 -- Backfill SPE Reverse (client 224845) cho kas_reverse_history, cùng logic NGÀY HẸN LẤY với pick_reverse_14d.sql (27/11/2026):
 -- mau_pu chung cho 1st Pickup/OPR/PUD, pud = đơn MỚI của ngày d (ngày hẹn lấy = d) đã lấy thành công tới hết win_end (pick_date <= win_end,
 -- bất kể ngày lấy; không tính đơn tồn) nên pud <= mau_pu và PUD >= OPR, mau_pud = COUNT(*) pool (cho tab Backlog).
--- Chỉ khác cửa sổ cố định: 2026-10-01 .. 2026-11-26 (D-1 tại 27/11; sau đó datajob hằng ngày ghi D-14..D-1). Dán kết quả vào tab
+-- Chỉ khác cửa sổ cố định: 2026-10-01 .. 2026-11-29 (D-1 tại 30/11; datajob hằng ngày ghi D-14..D-1 nên chỉ cần backfill các ngày cũ hơn 14 ngày,
+-- vùng chồng lấn được upsert ghi đè bằng số giống nhau). win_end cũng là mốc chặn của pud (pick_date <= win_end): giữ trùng D-1 của datajob. Dán kết quả vào tab
 -- reverse_backfill_tmp rồi chạy backfillReverseHistory() (xem scripts/apps-script/reverse-history-sync.gs).
 WITH ky_bao_cao AS (
-    SELECT CAST('2026-10-01' AS DATE) AS win_start, CAST('2026-11-26' AS DATE) AS win_end
+    SELECT CAST('2026-10-01' AS DATE) AS win_start, CAST('2026-11-29' AS DATE) AS win_end
 ),
 cal AS (
     SELECT DATE_ADD(k.win_start, INTERVAL (t.n * 10 + u.n) DAY) AS d
