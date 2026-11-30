@@ -19,7 +19,7 @@ const regionOf = row => {
   return !region || region.toUpperCase() === 'N/A' ? '' : region;
 };
 
-// % PUD = pud / mau_pu, cùng định nghĩa PUD của app (src/data/metricGlossary.js, docs/reverse-pud.md). `pud` không là tập con của
+// % PUD = pud / mau_pu, cùng định nghĩa PUD của app (src/data/metricGlossary.js, docs/reverse-pud.md). (trước 30/11) `pud` không là tập con của
 // `mau_pu` nên tỷ lệ có thể vượt 100% (không cắt). Mẫu bằng 0 thì không có tỷ lệ (null, hiện "–").
 export const pudRateOf = (vol, pud) => (vol > 0 ? (pud / vol) * 100 : null);
 

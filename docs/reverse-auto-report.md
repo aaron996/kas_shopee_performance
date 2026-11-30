@@ -3,7 +3,7 @@
 Báo cáo hằng ngày cho team KA, gửi vào group Telegram bằng ảnh chụp của trang `/snapshot` (cùng luồng với
 [n8n-snapshot.md](n8n-snapshot.md)). **Một tấm hình** giống file mẫu KA, kiểu dáng theo design system của app (token, thẻ metric-block, đầu bảng như mtx-table):
 
-- Cột trái, % PUD (đơn đã lấy tới hết ngày / đơn mới trong ngày, theo ngày hẹn lấy; xem [reverse-pud.md](reverse-pud.md)) 7 ngày gần nhất + cột Vol 7N (tổng đơn mới 7 ngày): theo loại Hub (AHM, BC, BC KD, GXT, KHL), BC KD theo tỉnh,
+- Cột trái, % PUD (đơn mới trong ngày đã lấy thành công tới hết D-1 / đơn mới trong ngày, theo ngày hẹn lấy; xem [reverse-pud.md](reverse-pud.md)) 7 ngày gần nhất + cột Vol 7N (tổng đơn mới 7 ngày): theo loại Hub (AHM, BC, BC KD, GXT, KHL), BC KD theo tỉnh,
   Nationwide theo vùng; mỗi bảng có dòng Tổng.
 - Cột phải, **Gán lấy** BC KD theo kho (đội pick): đủ mọi kho chia hai nửa cạnh nhau, xếp theo cột Gán 0 giảm dần, cột Gán 0 / 1–2 / ≥3 lần và Tổng (cộng ba cột = backlog tuyệt đối), chỉ tính đơn tồn ≤ 7 ngày; kho chỉ còn đơn tồn quá 7 ngày không hiện;
   dòng Tổng BC KD nằm ngay dưới tiêu đề.
@@ -41,7 +41,7 @@ LTC đạt x.x%
 ## Nguồn và cách tính
 
 - **% PUD / vol**: bảng `kas_reverse_history` (datajob `data_job_daily_reverse`, tab `reverse` → Apps Script `syncReverseHistory`).
-  % PUD = `SUM(pud) / SUM(mau_pu)` (định nghĩa PUD của app, `metricGlossary.js`); `pud` không là tập con của `mau_pu` nên tỷ lệ có thể vượt 100% (không cắt).
+  % PUD = `SUM(pud) / SUM(mau_pu)` (định nghĩa PUD của app, `metricGlossary.js`); từ 30/11 `pud` là tập con của `mau_pu` (tỷ lệ ≤ 100%); dòng lịch sử cũ có thể > 100% và không bị cắt.
   Trước đây cột trái là % OPR (`ontime_pu_opr / mau_pu`), đối chiếu được với cột "Ontime Success" của file mẫu KA (05/11: 42,45% so với 42,48%); đã đổi sang PUD theo yêu cầu.
   Vol = `mau_pu`. Dữ liệu tính đến D-1; ảnh lấy 7 ngày mới nhất có trong bảng.
 - **Backlog BCKD**: snapshot mới nhất của `kas_reverse_backlog` (datajob `data_job_daily_reverse_backlog`, tab `reverse_backlog` →

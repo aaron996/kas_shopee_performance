@@ -5,9 +5,9 @@ import { buildReverseCaption, buildReverseSheet, buildPudTables, buildBacklogTab
 const hist = (report_date, region, hub, hub_type, mau_pu, pud, wh_id = null) => ({ report_date, region, hub, hub_type, client_name: 'SPE Reverse', mau_pu, ontime_pu_opr: 999, pud, wh_id });
 const day = n => `2026-11-${String(n).padStart(2, '0')}`;
 
-test('% PUD is pud / mau_pu, can exceed 100 and is null when there is no sample', () => {
+test('% PUD is pud / mau_pu, legacy rows can exceed 100 and is null when there is no sample', () => {
   assert.equal(pudRateOf(100, 85), 85);
-  assert.equal(pudRateOf(100, 120), 120, 'pud không là tập con của mau_pu nên không cắt ở 100%');
+  assert.equal(pudRateOf(100, 120), 120, 'dòng lịch sử cũ có pud > mau_pu vẫn không bị cắt ở 100%');
   assert.equal(pudRateOf(0, 5), null);
 });
 

@@ -13,7 +13,7 @@ async function readCompact(client, name, params) {
   }
   return data.rows.map(values => Object.fromEntries(data.cols.map((key, i) => [key, values[i]])));
 }
-// PUD = sum(pud) / sum(mau_pu) như dashboard (src/utils/pud.js); pud không phải tập con của mau_pu nên tỷ lệ có thể > 100%.
+// PUD = sum(pud) / sum(mau_pu) như dashboard (src/utils/pud.js); từ 30/11 pud là tập con của mau_pu (≤ 100%), dòng lịch sử cũ có thể > 100%.
 const ONTIME_COLUMN = { p1st: 'ontime_pu_1st', opr: 'ontime_pu_opr', pud: 'pud' };
 function unsupported() {
   throw new ChatError('CHAT_DATASET_UNSUPPORTED', 'Shopee Reverse hiện chỉ có dữ liệu Pickup (P1ST/OPR), chưa có Delivery hoặc Leadtime.', 422);
@@ -62,7 +62,7 @@ export async function callReverseRpc(client, name, args) {
   });
   return { data: { metric: args.p_metric,
     ...(args.p_metric === 'pud' ? { formula: 'sum(pud) / sum(mau_pu) * 100', kpiTarget: null,
-      note: 'PUD = tổng pud / tổng mau_pu × 100% (mẫu pickup, như dashboard); chưa có target; có thể > 100% vì pud không là tập con của mau_pu.' } : {}),
+      note: 'PUD = tổng pud / tổng mau_pu × 100% (mẫu pickup, như dashboard); chưa có target; từ 30/11 ≤ 100% vì pud là đơn mới của ngày đã lấy tới hết D-1; số lịch sử cũ có thể > 100%.' } : {}),
     scope: { client: REVERSE_CLIENT, dateFrom: from, dateTo: to, grain },
     dataAsOf: rows.map(row => row.report_date).sort().at(-1) ?? null,
     syncedAt: null, totalEntities: grouped.length, offset,

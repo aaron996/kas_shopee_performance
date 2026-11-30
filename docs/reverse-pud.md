@@ -13,6 +13,13 @@ Các dòng có `mau_pu = 0` vẫn có thể có mẫu PUD.
 > `pud` = đơn trong pool (hẹn lấy <= ngày d, trong 14 ngày, còn mở đầu ngày d) đã lấy tới hết ngày d, `mau_pud` = `COUNT(*)` của pool
 > chỉ dùng cho tab Backlog. Lịch sử 01/10–12/11 được ghi lại bằng `docs/sql/pick_reverse_backfill_20261001.sql`.
 
+> **Cập nhật 30/11/2026 (team KA, KAS-291):** `pud` chỉ đếm đơn **mới của ngày d** (ngày hẹn lấy = d) đã lấy thành công tới hết D-1
+> (`pick_date <= win_end`, bất kể ngày lấy; không còn đếm đơn tồn từ ngày trước). Vì vậy `pud <= mau_pu` (PUD <= 100%) và PUD >= OPR
+> (OPR chỉ tính đơn lấy tới hết ngày d). D-1: PUD = OPR (khớp trên dữ liệu 29/11: 1.664/4.756 = 35,0%); D-2 trở đi PUD cao hơn do đơn lấy bù
+> (28/11 52,7%, 27/11 64,3%, từ 25/11 trở về trước ~70–75%). Chặn ở `win_end` để số không phụ thuộc giờ chạy datajob.
+> Đơn hủy: loại khi `cancel_date <= d` (hoặc không có cancel_time); đơn hủy sau ngày d vẫn nằm trong mẫu. Các đoạn nói PUD có thể vượt 100% ở trên là mô tả cũ;
+> dữ liệu lịch sử trước khi chạy lại datajob/backfill vẫn theo công thức cũ. Ứng dụng vẫn chịu được dòng cũ có `pud > mau_pu` (không cắt 100%).
+
 ## Luồng dữ liệu
 
 - File Apps Script `reverse-history-sync.gs`: `REVERSE_COLUMNS` nhận cả `pud` và `mau_pud` theo tên header, không theo vị trí.
@@ -68,4 +75,4 @@ Mã script trong repo gọi RPC upsert mới. Script đang triển khai vẫn c�
 wrapper ở database đảm bảo hành vi upsert cho cả hai tên.
 
 ## Chatbot trong app và MCP
-`metric = 'pud'` có trong `get_metric_summary`, `get_latest_metric_summary`, `get_metric_trend`, `get_metric_change_drivers`, chỉ cho client SPE Reverse (client khác báo "PUD chỉ có cho client SPE Reverse", không đọc DB). Công thức theo dashboard: `sum(pud) / sum(mau_pu) × 100`, chưa có target, có thể > 100% vì `pud` không là tập con của `mau_pu`. Đọc từ `kas_reverse_history` qua `get_kas_daily_range_compact` (`server/chat/reverse-data.js`). Lọc/nhóm theo Tỉnh thành hoặc Lane chưa hỗ trợ cho PUD (RPC `get_kas_detail_summary` chưa trả cột `pud`). Test: `server/chat/pud-metric.test.mjs`.
+`metric = 'pud'` có trong `get_metric_summary`, `get_latest_metric_summary`, `get_metric_trend`, `get_metric_change_drivers`, chỉ cho client SPE Reverse (client khác báo "PUD chỉ có cho client SPE Reverse", không đọc DB). Công thức theo dashboard: `sum(pud) / sum(mau_pu) × 100`, chưa có target; với dữ liệu theo công thức 30/11 thì ≤ 100% (dòng lịch sử cũ vẫn có thể > 100%). Đọc từ `kas_reverse_history` qua `get_kas_daily_range_compact` (`server/chat/reverse-data.js`). Lọc/nhóm theo Tỉnh thành hoặc Lane chưa hỗ trợ cho PUD (RPC `get_kas_detail_summary` chưa trả cột `pud`). Test: `server/chat/pud-metric.test.mjs`.

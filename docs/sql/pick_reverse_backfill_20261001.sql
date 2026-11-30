@@ -1,5 +1,6 @@
 -- Backfill SPE Reverse (client 224845) cho kas_reverse_history, cùng logic NGÀY HẸN LẤY với pick_reverse_14d.sql (27/11/2026):
--- mau_pu chung cho 1st Pickup/OPR/PUD, pud = đơn trong pool đã lấy tới hết ngày d, mau_pud = COUNT(*) pool (cho tab Backlog).
+-- mau_pu chung cho 1st Pickup/OPR/PUD, pud = đơn MỚI của ngày d (ngày hẹn lấy = d) đã lấy thành công tới hết win_end (pick_date <= win_end,
+-- bất kể ngày lấy; không tính đơn tồn) nên pud <= mau_pu và PUD >= OPR, mau_pud = COUNT(*) pool (cho tab Backlog).
 -- Chỉ khác cửa sổ cố định: 2026-10-01 .. 2026-11-26 (D-1 tại 27/11; sau đó datajob hằng ngày ghi D-14..D-1). Dán kết quả vào tab
 -- reverse_backfill_tmp rồi chạy backfillReverseHistory() (xem scripts/apps-script/reverse-history-sync.gs).
 WITH ky_bao_cao AS (
@@ -85,6 +86,7 @@ pool AS (
     SELECT c.d, b4.*,
         CASE WHEN b4.loaddate_final = c.d THEN 1 ELSE 0 END AS is_new,
         CASE WHEN b4.pick_date <= c.d THEN 1 ELSE 0 END AS is_picked,
+        CASE WHEN b4.loaddate_final = c.d AND b4.pick_date <= (SELECT win_end FROM ky_bao_cao) THEN 1 ELSE 0 END AS is_pud,
         CASE WHEN b4.loaddate_final = c.d AND DATE(COALESCE(b4.first_valid_pickup_time, b4.endpicktime)) <= c.d THEN 1 ELSE 0 END AS is_first_ontime
     FROM cal c
     JOIN b4 ON b4.loaddate_final <= c.d AND b4.loaddate_final >= c.d - INTERVAL 14 DAY
@@ -105,7 +107,7 @@ SELECT /*+ SET_VAR(cbo_cte_reuse_rate=0) */
     SUM(is_new) AS mau_pu,
     SUM(is_first_ontime) AS ontime_pu_1st,
     SUM(is_picked * is_new) AS ontime_pu_opr,
-    SUM(is_picked) AS pud,
+    SUM(is_pud) AS pud,
     'SPE Reverse' AS client_name,
     COUNT(*) AS mau_pud,
     wh_id_final AS wh_id,
