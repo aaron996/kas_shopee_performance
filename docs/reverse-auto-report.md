@@ -49,7 +49,7 @@ với viewport ≥ 1.500 px và chụp full page (chiều cao khoảng 1.050 px)
 snapshot backlog 19/11 ghi lúc 09:17 ngày 20/11, còn lịch sử và snapshot 20/11 ghi lúc 10:23 ngày 20/11 (có vẻ chạy tay).
 Datajob backlog đang manual mà vẫn có snapshot hằng ngày trên Supabase, nên chưa rõ ai làm mới tab `reverse_backlog`.
 
-Khuyến nghị: đặt lịch hằng ngày cho #1004 (sau #967), và đặt cron n8n sau giờ trigger Apps Script (≥ 09:30). Hai Apps Script từ chối
+Khuyến nghị: đặt lịch hằng ngày cho #1004 (sau #967), và đặt cron n8n sau giờ trigger Apps Script (≥ 09:35). Hai Apps Script từ chối
 ghi khi nguồn cũ (lịch sử phải đủ đến hôm qua, backlog phải là snapshot hôm nay hoặc hôm qua), nên dữ liệu cũ không lọt vào ảnh. Ảnh
 backlog ghi rõ ngày snapshot ở tiêu đề để nhìn là biết có tươi hay không.
 
@@ -77,7 +77,20 @@ Module `auto-report` (sidebar, nhóm Operation insights, ngay dưới "Đơn ngh
 
 ## n8n
 
-Workflow riêng `[KAS] vinhlt - Daily Report - SPE Reverse to Telegram` (id `kVzMdQtbqo9r0Wo6`), tách khỏi workflow Pick/Deli/Ca1 để chọn group nhận độc lập.
-Cron `40 9 * * *` (≥ 09:30, sau khi Apps Script ghi `reverse` ~09:00 và `reverse_backlog` ~09:15), múi giờ Asia/Ho_Chi_Minh:
-`Get Snapshot Token` → `Tao URL anh` (`report=reverse&table=all`) → `Fetch Screenshot` (`ws.ahamove.com/pptraas`, viewport 1500, full page) → `Send To Telegram`
-(bot `@kaghnbot`). Tạo ở trạng thái tắt, chat nhận đang là chat thử `-5157432621`; đổi `CHAT_ID` ở node `Tao URL anh` khi chốt group KA rồi mới bật.
+Workflow `[KAS] vinhlt - Daily Report - SPE Reverse to Telegram`, tách khỏi workflow Pick/Deli/Ca1 để chọn group nhận độc lập.
+Bản đang chạy cũ nằm ở n8n cũ (id `kVzMdQtbqo9r0Wo6`); đã dựng lại trên KAN8N (`kan8n.thanhgo.com`, id `QIeJicCB98YiseHu`, project `KAS GHN`).
+Khi bật bản KAN8N phải tắt bản cũ, nếu không tin gửi hai lần.
+
+Cron `15 9 * * *`, múi giờ Asia/Ho_Chi_Minh. Apps Script ghi `reverse` ~09:00-09:15 và `reverse_backlog` ~09:15-09:30, nên nếu ảnh có
+"Gán lấy" cũ thì dời cron sang ≥ 09:35 (khuyến nghị ở mục Lịch chạy):
+`Get Snapshot Token` (thử lại 3 lần) → `Tao URL anh` (`report=reverse&table=all`, caption "Báo cáo SPE Reverse đến dd/MM…") →
+`Fetch Screenshot` (`ws.ahamove.com/pptraas`, viewport 1500, full page, thử lại 3 lần) → gửi ảnh song song tới hai group:
+
+| Node | Group | Chat id |
+| --- | --- | --- |
+| `Send To Telegram` | "Data Reverse" (test) | `-5306169519` |
+| `Send To Telegram Main Group` | "Shopee Reverse" (main) | `-1004441302281` |
+
+Bot gửi: `@kaghnbot` ở n8n cũ. Trên KAN8N node đang dùng credential `Telegram account`; cần kiểm tra đó có phải `@kaghnbot` không.
+Secret gọi `/api/snapshot-token` cũng phải tạo lại trên KAN8N (credential header `Authorization: Bearer <SNAPSHOT_SECRET>`).
+Bản KAN8N tạo ở trạng thái chưa publish, chưa chạy thử; chưa kiểm tra KAN8N gọi được `ws.ahamove.com`.
