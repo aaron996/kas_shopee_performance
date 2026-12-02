@@ -14,7 +14,9 @@ Production: `https://mbff.ghn.vn`; test: `https://test-api.mbff.ghn.tech`.
 | --- | --- |
 | `server/gtalk/client.js` | Client không phụ thuộc thư viện: `sendText`, `sendPhoto` (initiate → PUT ảnh + thumbnail → complete → send-message, tự `cancel-upload` khi PUT lỗi), `createDirectChannel`. ID luôn là chuỗi (snowflake 64-bit). |
 | `server/gtalk/client.test.mjs` | Test bằng fetch giả, chạy trong `npm test`. |
+| `server/gtalk/image.js` | Đọc kích thước ảnh và tạo thumbnail ≤ 600×600 (cần `sharp`, nạp khi dùng, không nằm trong dependencies). |
 | `scripts/gtalk-send.mjs` | Gửi thử 1 tin text từ máy. |
+| `scripts/gtalk-send-photo.mjs` | Gửi thử 1 ảnh + caption từ máy (xem bên dưới). |
 
 Biến môi trường: `GTALK_ENV` (`prod` mặc định hoặc `test`), `GTALK_OA_ID`, `GTALK_OA_SECRET` (hoặc `GTALK_OA_TOKEN="id:secret"`), `GTALK_CHANNEL_ID`.
 
@@ -24,6 +26,15 @@ GTALK_OA_ID=... GTALK_OA_SECRET=... GTALK_CHANNEL_ID=... node scripts/gtalk-send
 
 Không có `GTALK_CHANNEL_ID` thì đặt `EMPLOYEE_CODE=<mã nhân viên>` để bot tạo kênh riêng và gửi cho người đó.
 `channelId` của group là Channel ID trong trang OA → Official Groups (kênh loại *Official Group*, không phải *Broadcast*); OA phải là thành viên/được thêm vào group.
+
+### Gửi thử ảnh từ máy
+
+```powershell
+npm i --no-save sharp
+$env:GTALK_OA_ID='<OA id>'; $env:GTALK_OA_SECRET='<mật khẩu>'; $env:GTALK_CHANNEL_ID='<channelId>'
+$env:IMAGE_PATH='D:\duong-dan\anh.png'; $env:CAPTION='Test ảnh từ bot'
+node scripts/gtalk-send-photo.mjs
+```
 
 ## Đối chiếu node n8n
 
