@@ -27,7 +27,7 @@ function CopyButton({ value, label, onResult }) {
 }
 
 // Public connection URL only. Never place tokens or credentials in VITE_ values.
-const configuredUrl = (import.meta.env.VITE_KAS_MCP_URL || 'https://kas-shopee-performance.vercel.app/api/mcp').trim();
+const configuredUrl = (import.meta.env.VITE_KAS_MCP_URL || 'https://kasshopee.thanhgo.com/api/mcp').trim();
 function publicMcpUrl(value) {
   try {
     const url = new URL(value);
