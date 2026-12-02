@@ -81,9 +81,24 @@ trả `503` — mặc định tắt. `MCP_PUBLIC_BASE_URL` phải khớp đúng 
 dùng để gọi `/api/mcp` (OAuth issuer/redirect phải khớp domain, không dùng
 `VERCEL_URL` vì nó đổi theo từng deployment).
 
+**Dùng custom domain `https://kasshopee.thanhgo.com`, không dùng
+`kas-shopee-performance.vercel.app`.** Mạng công ty chặn `*.vercel.app` nên các
+agent chạy trong mạng đó (ví dụ KABrain) không tới được domain Vercel mặc định.
+Project vẫn gắn cả hai domain, nhưng `MCP_PUBLIC_BASE_URL` chỉ chứa một giá trị:
+`resource` ở `/.well-known/oauth-protected-resource` và `issuer`/các endpoint ở
+`/.well-known/oauth-authorization-server` đều dựng từ giá trị này. Agent nào nối
+bằng domain khác với giá trị này sẽ thấy metadata lệch và có thể bị từ chối, nên
+mọi client phải dùng cùng một domain. Đổi biến xong phải redeploy production.
+
 Yêu cầu hạ tầng có sẵn: Supabase project này đã bật Google provider (dashboard
 đăng nhập bằng Google qua `supabase.auth.signInWithOAuth`) — không cần tạo
 Google Cloud OAuth app riêng cho MCP.
+
+Cần thêm vào Supabase → Authentication → URL Configuration → Redirect URLs:
+`https://kasshopee.thanhgo.com/api/oauth/callback**` (dấu `**` để khớp tham số
+`ctx` đổi theo từng lần đăng nhập). Thiếu mục này thì sau khi đăng nhập Google,
+Supabase chuyển về Site URL thay vì về `/api/oauth/callback` và luồng OAuth
+dừng ở đó.
 
 ## Kết nối từ agent khác
 
@@ -95,11 +110,29 @@ URL — client tự phát hiện OAuth qua `.well-known` và dẫn người dùn
 {
   "mcpServers": {
     "kas-shopee-performance": {
-      "url": "https://<domain-app>/api/mcp"
+      "url": "https://kasshopee.thanhgo.com/api/mcp"
     }
   }
 }
 ```
+
+Dùng đúng domain trong `MCP_PUBLIC_BASE_URL`. Nếu đổi domain (hoặc đổi
+`MCP_OAUTH_SECRET`), token cũ không còn dùng được: sửa URL connector và đăng
+nhập Google lại một lần.
+
+## Khi agent mất tool kas-shopee
+
+Kiểm tra theo thứ tự:
+
+1. Mở `<MCP_PUBLIC_BASE_URL>/.well-known/oauth-authorization-server` từ chính
+   mạng của agent. Không mở được → mạng chặn domain đó (từng gặp với
+   `*.vercel.app`). `503` → thiếu `MCP_OAUTH_SECRET`, `MCP_PUBLIC_BASE_URL` hoặc
+   các biến Supabase.
+2. `resource`/`issuer` trong metadata phải đúng domain mà agent đang dùng.
+3. Log Vercel (gói Hobby chỉ giữ 1 giờ): `401` ở `/api/mcp` hoặc `invalid_grant`
+   ở `/api/oauth/token` nghĩa là token bị từ chối (đổi secret, đổi domain, hoặc
+   email không còn qua `checkEmailAllowed`) → đăng nhập lại connector. Không có
+   request nào từ agent → lỗi nằm ở cấu hình connector phía agent.
 
 ## Danh sách tool
 
