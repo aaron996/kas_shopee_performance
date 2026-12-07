@@ -108,20 +108,33 @@ Module `auto-report` (sidebar, nhóm Operation insights, ngay dưới "Đơn ngh
 
 ## n8n
 
-Workflow `[KAS] vinhlt - Daily Report - SPE Reverse to Telegram`, tách khỏi workflow Pick/Deli/Ca1 để chọn group nhận độc lập.
-Bản đang chạy cũ nằm ở n8n cũ (id `kVzMdQtbqo9r0Wo6`); đã dựng lại trên KAN8N (`kan8n.thanhgo.com`, id `QIeJicCB98YiseHu`, project `KAS GHN`).
-Khi bật bản KAN8N phải tắt bản cũ, nếu không tin gửi hai lần.
+Workflow `[KAS] vinhlt - Daily Report - SPE Reverse to Telegram` (n8n cũ, id `kVzMdQtbqo9r0Wo6`, đang chạy) gửi ảnh vào Telegram và GTalk, tách khỏi workflow Pick/Deli/Ca1 để chọn group nhận độc lập.
+Bản dựng lại trên KAN8N (`kan8n.thanhgo.com`, project `KAS GHN`): `[KAS] vinhlt - Daily Report - SPE Reverse to Telegram & GTalk`, id `2Fk1kjixSOJETIwC` (clone đủ cả nhánh GTalk). Bản KAN8N chỉ Telegram cũ (`QIeJicCB98YiseHu`) không còn cần.
+Chỉ bật một bản: khi bật bản KAN8N phải tắt bản n8n cũ, nếu không tin gửi hai lần.
 
-Cron `15 9 * * *`, múi giờ Asia/Ho_Chi_Minh. Apps Script ghi `reverse` ~09:00-09:15 và `reverse_backlog` ~09:15-09:30, nên nếu ảnh có
-"Gán lấy" cũ thì dời cron sang ≥ 09:35 (khuyến nghị ở mục Lịch chạy):
-`Get Snapshot Token` (thử lại 3 lần) → `Tao URL anh` (`report=reverse&table=all`, caption "Báo cáo SPE Reverse đến dd/MM: % PUD 7 ngày và gán lấy BC KD") →
-`Fetch Screenshot` (`ws.ahamove.com/pptraas`, viewport 1500, full page, thử lại 3 lần) → gửi ảnh song song tới hai group:
+Cron `15 9 * * *`, múi giờ Asia/Ho_Chi_Minh (phải đặt timezone ở settings workflow, nếu không cron chạy theo giờ máy chủ). Apps Script ghi `reverse` ~09:00-09:15 và `reverse_backlog` ~09:15-09:30,
+nên nếu ảnh có "Gán lấy" cũ thì dời cron sang ≥ 09:35 (khuyến nghị ở mục Lịch chạy). Tin nhắn không còn dùng backlog nên chỉ ảnh bị ảnh hưởng:
 
-| Node | Group | Chat id |
+`Get Snapshot Token` (thử lại 3 lần) → `Tao URL anh` (`report=reverse&table=all`) → `Get Caption` (`/api/snapshot-summary?view=reverse-caption`, dùng chung cho Telegram và GTalk) →
+`Fetch Screenshot` (`ws.ahamove.com/pptraas`, viewport 1500, full page, thử lại 3 lần) → gửi ảnh song song tới hai group Telegram và GTalk:
+
+| Node | Đích | Id |
 | --- | --- | --- |
-| `Send To Telegram` | "Data Reverse" (test) | `-5306169519` |
-| `Send To Telegram Main Group` | "Shopee Reverse" (main) | `-1004441302281` |
+| `Send To Telegram` | Telegram "Data Reverse" (test) | `-5306169519` |
+| `Send To Telegram Main Group` | Telegram "Shopee Reverse" (main) | `-1004441302281` |
+| `GTalk Send Photo` | GTalk group test "Chat chung" của OA Reverse bot KAS | channel `2128374208360480768` |
 
-Bot gửi: `@kaghnbot` ở n8n cũ. Trên KAN8N node đang dùng credential `Telegram account`; cần kiểm tra đó có phải `@kaghnbot` không.
-Secret gọi `/api/snapshot-token` cũng phải tạo lại trên KAN8N (credential header `Authorization: Bearer <SNAPSHOT_SECRET>`).
-Bản KAN8N tạo ở trạng thái chưa publish, chưa chạy thử; chưa kiểm tra KAN8N gọi được `ws.ahamove.com`.
+Nhánh GTalk (qua `mbff.ghn.vn`): `GTalk Image Info` (kích thước ảnh) → `GTalk Prep` → `GTalk Thumbnail` (600×600 PNG) → `GTalk Binaries` →
+`GTalk Initiate Upload` → `GTalk Merge Binary` → `GTalk PUT Image` + `GTalk PUT Thumbnail` → `GTalk Wait Uploads` → `GTalk Complete Upload` → `GTalk Send Photo`.
+Caption của tin GTalk lấy từ `Get Caption`.
+
+Credential phải tạo tay trên KAN8N (MCP không tạo được nội dung):
+- `vinhlt - KAS snapshot secret`: loại **Header Auth** (Name `Authorization`, Value `Bearer <SNAPSHOT_SECRET>`), dùng cho `Get Snapshot Token`.
+- `Custom Auth account`: loại **Custom Auth** (JSON header lấy từ credential cùng tên ở n8n cũ), dùng cho `GTalk Initiate Upload`, `GTalk Complete Upload`, `GTalk Send Photo`.
+- Telegram: credential `Telegram account` trên KAN8N (n8n cũ dùng `[KAS] Assistant @kaghnbot`); cần kiểm tra đó có phải `@kaghnbot` không.
+
+Lưu ý:
+- `GTalk PUT Image` và `GTalk PUT Thumbnail` PUT thẳng lên URL presigned của kho lưu trữ (`*.vstorage.vngcloud.vn`) nên **Authentication phải là None**, chỉ giữ header `Content-Type: image/png`.
+  Gắn Custom Auth vào hai node này sẽ bị ngắt kết nối ("The connection was aborted"). URL presigned có hạn, nên khi thử phải chạy lại từ `GTalk Initiate Upload`.
+- Caption Telegram giới hạn 1.024 ký tự (xem mục Caption kèm ảnh); GTalk không dùng giới hạn này.
+- Chạy lại workflow sau khi Vercel deploy xong thì mới thấy caption mới: workflow luôn gọi endpoint production.
