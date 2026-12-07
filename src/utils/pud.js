@@ -4,8 +4,8 @@ export function pudCounts(row) {
   const numeric = value => value !== null && value !== undefined && value !== '' && Number.isFinite(Number(value));
   if (!numeric(row.mau_pu) || !numeric(row.pud)) return { tot: null, ont: null };
   const tot = Number(row.mau_pu), ont = Number(row.pud);
-  // pud không phải tập con của mau_pu (nhiều dòng pud > mau_pu, tỷ lệ hub có thể > 100%),
-  // nên chỉ loại giá trị âm; không ràng buộc pud <= mau_pu.
+  // Theo định nghĩa hiện tại pud <= mau_pu (docs/reverse-pud.md), nhưng dữ liệu cũ từng có pud > mau_pu,
+  // nên chỉ loại giá trị âm và không ràng buộc pud <= mau_pu để lỗi dữ liệu không bị che.
   return tot >= 0 && ont >= 0 ? { tot, ont } : { tot: null, ont: null };
 }
 
