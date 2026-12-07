@@ -148,18 +148,18 @@ test('caption: four blocks with N-1, WTD and MTD vs the previous week / month, a
     // MTD = 213/350 = 60.9%; 01..02/11 = 120/200 = 60.0%
     'MTD: 60.9%, tăng 0.9% so với MTD tháng trước',
     'top 3 BC chưa LTC nhiều nhất ngày N-1:',
-    'HNO KD Cầu Giấy: 100 đơn, 60 đơn chưa LTC, 40.0% LTC',
-    'HNO KD Hà Đông: 80 đơn, 20 đơn chưa LTC, 75.0% LTC',
-    'HNO KD Đống Đa: 50 đơn, 5 đơn chưa LTC, 90.0% LTC',
+    'HNO KD Cầu Giấy: 40.0% LTC (40/100)',
+    'HNO KD Hà Đông: 75.0% LTC (60/80)',
+    'HNO KD Đống Đa: 90.0% LTC (45/50)',
     '—————————————',
     'Tỷ lệ LTC của BC:',
     'ngày N-1 (02/12): 71.9%',
     'WTD: 71.9%, chưa có WTD tuần trước để so sánh',
     'MTD: 71.9%, chưa có MTD tháng trước để so sánh',
     'top 3 BC chưa LTC nhiều nhất ngày N-1:',
-    'Bưu cục X: 100 đơn, 40 đơn chưa LTC, 60.0% LTC',
-    'Bưu cục Y: 100 đơn, 10 đơn chưa LTC, 90.0% LTC',
-    'Bưu cục Z: 10 đơn, 9 đơn chưa LTC, 10.0% LTC',
+    'Bưu cục X: 60.0% LTC (60/100)',
+    'Bưu cục Y: 90.0% LTC (90/100)',
+    'Bưu cục Z: 10.0% LTC (1/10)',
     '—————————————',
     'Tỷ lệ LTC của AHM:',
     'ngày N-1 (02/12): 80.0%',
@@ -184,16 +184,13 @@ test('caption: a hub type without orders shows – and an empty top list; no his
   const rows = [hist(day(2), 'HNO', '(HNO) KD A', 'BC KD', 10, 5, 'A')];
   const text = buildReverseCaption(rows);
   assert.match(text, /Tỷ lệ LTC của AHM:\nngày N-1 \(02\/11\): –\n/);
-  assert.match(text, /HNO KD A: 10 đơn, 5 đơn chưa LTC, 50\.0% LTC/);
+  assert.match(text, /HNO KD A: 50\.0% LTC \(5\/10\)/);
   assert.match(text, /Tỷ lệ LTC của BC:\nngày N-1 \(02\/11\): –\n[^\n]*\n[^\n]*\ntop 3 BC chưa LTC nhiều nhất ngày N-1:\n–\n/);
   assert.equal(buildReverseCaption([]), null);
 });
 
-test('caption length: typical hub names fit the 1024-char Telegram photo caption, long ones still fit a text message', () => {
+test('caption length: stays under the 1024-char Telegram photo caption even with very long hub names', () => {
   const make = names => names.flatMap((name, index) => [1, 2, 3].map(n => hist(d(12, n), 'HNO', name, index < 3 ? 'BC KD' : 'BC', 1234, 400 + index, `W${index}`)));
-  const typical = make(['(HCM) KD Thủ Đức', '(HNO) KD Cầu Giấy', '(HCM) KD Quận 12', '(HNO) BC Hoài Đức', '(HNO) BC Đông Anh', '(THO) BC Hoằng Hóa']);
-  assert.ok(buildReverseCaption(typical).length < 1024);
-  // Tên kho rất dài (~26 ký tự) có thể vượt 1024: n8n gửi caption bằng sendMessage (giới hạn 4096) khi đó.
   const long = make(['(HCM) KD Thuận An Bình Dương', '(HNO) KD Long Biên Gia Thụy', '(HCM) KD Quận 12 Hiệp Thành', '(HNO) BC Hoài Đức Dương Nội', '(HNO) BC Đông Anh Cổ Loa', '(THO) BC Hoằng Hóa Thanh']);
-  assert.ok(buildReverseCaption(long).length < 4096);
+  assert.ok(buildReverseCaption(long).length < 1024);
 });

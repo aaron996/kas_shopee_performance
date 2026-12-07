@@ -239,7 +239,7 @@ export function buildReverseCaption(historyRows) {
       lines.push(`top ${TOP_WORST} BC chưa LTC nhiều nhất ngày N-1:`);
       const worst = worstHubs(scoped, day);
       if (!worst.length) lines.push('–');
-      worst.forEach(hub => lines.push(`${hub.name}: ${fmtInt(hub.vol)} đơn, ${fmtInt(hub.late)} đơn chưa LTC, ${formatPct(hub.rate)} LTC`));
+      worst.forEach(hub => lines.push(`${hub.name}: ${formatPct(hub.rate)} LTC (${fmtInt(hub.pud)}/${fmtInt(hub.vol)})`));
     }
     return lines.join('\n');
   };
