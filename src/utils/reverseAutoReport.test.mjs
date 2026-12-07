@@ -125,7 +125,6 @@ test('buildReverseSheet keeps each half independent: no history → no tables, n
   assert.equal(only.backlog, null);
 });
 
-const bl = (wh_id, assign_bucket, backlog_orders) => ({ snapshot_date: '2026-12-07', client_name: 'SPE Reverse', wh_id, hub_type: 'KD', age_bucket: '1-3', assign_bucket, backlog_orders });
 const d = (month, date) => `2026-${String(month).padStart(2, '0')}-${String(date).padStart(2, '0')}`;
 
 test('caption: four blocks with N-1, WTD and MTD vs the previous week / month, and the 3 worst BC', () => {
@@ -141,27 +140,26 @@ test('caption: four blocks with N-1, WTD and MTD vs the previous week / month, a
     hist(d(12, 2), 'HNO', 'Kho AHM', 'Ahamove', 100, 80), hist(d(12, 1), 'HNO', 'Kho AHM', 'Ahamove', 100, 70),
     hist(d(12, 2), 'HNO', 'Kho GXT', 'GXT', 100, 50)
   ];
-  const backlog = [bl('A', '0', 12), bl('A', '1-2', 5), bl('C', '0', 3), bl('B', '3+', 9)];
-  assert.equal(buildReverseCaption(rows, backlog), [
+  assert.equal(buildReverseCaption(rows), [
     'Tỷ lệ LTC của BCKD:',
     'ngày N-1 (02/12): 65.2%',
     // WTD = 263/450 = 58.4%; 23..25/11 = 150/200 = 75.0%
     'WTD: 58.4%, giảm 16.6% so với WTD tuần trước',
     // MTD = 213/350 = 60.9%; 01..02/11 = 120/200 = 60.0%
     'MTD: 60.9%, tăng 0.9% so với MTD tháng trước',
-    'top 3 BC tệ nhất ngày N-1:',
-    'HNO KD Cầu Giấy: 100 đơn, 12 đơn 0 lần gán, 40.0% LTC',
-    'HNO KD Hà Đông: 80 đơn, 3 đơn 0 lần gán, 75.0% LTC',
-    'HNO KD Đống Đa: 50 đơn, 0 đơn 0 lần gán, 90.0% LTC',
+    'top 3 BC trễ nhiều nhất ngày N-1:',
+    'HNO KD Cầu Giấy: 100 đơn, 60 đơn trễ, 40.0% LTC',
+    'HNO KD Hà Đông: 80 đơn, 20 đơn trễ, 75.0% LTC',
+    'HNO KD Đống Đa: 50 đơn, 5 đơn trễ, 90.0% LTC',
     '—————————————',
     'Tỷ lệ LTC của BC:',
     'ngày N-1 (02/12): 71.9%',
     'WTD: 71.9%, chưa có WTD tuần trước để so sánh',
     'MTD: 71.9%, chưa có MTD tháng trước để so sánh',
-    'top 3 BC tệ nhất ngày N-1:',
-    'Bưu cục Z: 10 đơn, 10.0% LTC',
-    'Bưu cục X: 100 đơn, 60.0% LTC',
-    'Bưu cục Y: 100 đơn, 90.0% LTC',
+    'top 3 BC trễ nhiều nhất ngày N-1:',
+    'Bưu cục X: 100 đơn, 40 đơn trễ, 60.0% LTC',
+    'Bưu cục Y: 100 đơn, 10 đơn trễ, 90.0% LTC',
+    'Bưu cục Z: 10 đơn, 9 đơn trễ, 10.0% LTC',
     '—————————————',
     'Tỷ lệ LTC của AHM:',
     'ngày N-1 (02/12): 80.0%',
@@ -182,17 +180,17 @@ test('caption: previous month shorter than the day count is clamped, January com
   assert.match(buildReverseCaption(jan), /MTD: 50\.0%, giảm 20\.0% so với MTD tháng trước/, 'tháng 1 so với 01..04/12 = 7/10');
 });
 
-test('caption: a hub type without orders shows – and has no top list entries; no history gives null; no backlog shows –', () => {
+test('caption: a hub type without orders shows – and an empty top list; no history gives null', () => {
   const rows = [hist(day(2), 'HNO', '(HNO) KD A', 'BC KD', 10, 5, 'A')];
   const text = buildReverseCaption(rows);
   assert.match(text, /Tỷ lệ LTC của AHM:\nngày N-1 \(02\/11\): –\n/);
-  assert.match(text, /HNO KD A: 10 đơn, – đơn 0 lần gán, 50\.0% LTC/);
-  assert.match(text, /Tỷ lệ LTC của BC:\nngày N-1 \(02\/11\): –\n[^\n]*\n[^\n]*\ntop 3 BC tệ nhất ngày N-1:\n–\n/);
+  assert.match(text, /HNO KD A: 10 đơn, 5 đơn trễ, 50\.0% LTC/);
+  assert.match(text, /Tỷ lệ LTC của BC:\nngày N-1 \(02\/11\): –\n[^\n]*\n[^\n]*\ntop 3 BC trễ nhiều nhất ngày N-1:\n–\n/);
   assert.equal(buildReverseCaption([]), null);
 });
 
 test('caption stays under the Telegram caption limit with realistic hub names', () => {
   const names = ['(HCM) KD Thuận An Bình Dương', '(HNO) KD Long Biên Gia Thụy', '(HCM) KD Quận 12 Hiệp Thành', '(HNO) BC Hoài Đức Dương Nội', '(HNO) BC Đông Anh Cổ Loa', '(THO) BC Hoằng Hóa Thanh'];
   const rows = names.flatMap((name, index) => [1, 2, 3].map(n => hist(d(12, n), 'HNO', name, index < 3 ? 'BC KD' : 'BC', 1234, 400 + index, `W${index}`)));
-  assert.ok(buildReverseCaption(rows, [bl('W0', '0', 1234)]).length < 1024);
+  assert.ok(buildReverseCaption(rows).length < 1024);
 });

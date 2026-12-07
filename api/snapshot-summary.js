@@ -59,8 +59,8 @@ export function createSnapshotSummaryHandler(dependencies = {}) {
 
     if (new URL(req.url, 'http://localhost').searchParams.get('view') === 'reverse-caption') {
       try {
-        const { history, backlog } = await fetchReverse(createServiceClient(config), now(), { historyDays: CAPTION_HISTORY_DAYS });
-        const caption = buildReverseCaption(history, backlog);
+        const { history } = await fetchReverse(createServiceClient(config), now(), { historyDays: CAPTION_HISTORY_DAYS });
+        const caption = buildReverseCaption(history);
         if (!caption) {
           sendJson(res, 404, { error: { code: 'SNAPSHOT_NO_DATA', message: 'Chưa có lịch sử Reverse.' } });
           return;

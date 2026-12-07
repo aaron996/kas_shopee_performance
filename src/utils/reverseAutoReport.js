@@ -195,7 +195,8 @@ function deltaText(current, previous, label) {
   return `${diff > 0 ? 'tăng' : 'giảm'} ${Math.abs(diff).toFixed(1)}% so với ${label}`;
 }
 
-function worstHubs(rows, day, whIdG0) {
+// Xếp theo số đơn trễ (mau_pu − pud, không âm) giảm dần; hoà thì LTC thấp hơn trước.
+function worstHubs(rows, day) {
   const groups = new Map();
   rows.filter(row => row.report_date === day).forEach(row => {
     const whId = String(row.wh_id ?? '').trim();
@@ -207,29 +208,27 @@ function worstHubs(rows, day, whIdG0) {
     if (!group.whId && whId) group.whId = whId;
   });
   return [...groups.values()].filter(group => group.vol > 0)
-    .map(group => ({ ...group, rate: pudRateOf(group.vol, group.pud), g0: whIdG0 ? (whIdG0.get(group.whId) ?? 0) : null }))
-    .sort((a, b) => a.rate - b.rate || b.vol - a.vol || a.name.localeCompare(b.name, 'vi'))
+    .map(group => ({ ...group, late: Math.max(0, group.vol - group.pud), rate: pudRateOf(group.vol, group.pud) }))
+    .sort((a, b) => b.late - a.late || a.rate - b.rate || a.name.localeCompare(b.name, 'vi'))
     .slice(0, TOP_WORST);
 }
 
 /**
  * Tin nhắn gửi kèm ảnh Telegram (LTC = lấy thành công = % PUD): bốn khối BC KD, BC, AHM, Toàn quốc. Mỗi khối có ngày mới nhất có trong
  * lịch sử (N-1), WTD so với WTD tuần trước và MTD so với MTD tháng trước (cùng số ngày đã trôi; cộng tử và mẫu cả kỳ rồi mới chia).
- * BC KD và BC có thêm top 3 bưu cục tệ nhất N-1; BC KD kèm số đơn 0 lần gán lấy từ snapshot backlog mới nhất (≤ 7 ngày tồn).
+ * BC KD và BC có thêm top 3 bưu cục có nhiều đơn trễ nhất N-1 (đơn trễ = mau_pu − pud).
  * Chênh lệch là điểm %. Toàn quốc là mọi loại Hub (gồm GXT, KHL), lớn hơn tổng ba khối trên. Ngày ghi theo dữ liệu thật để dữ liệu trễ nhìn là biết.
  * Cần lịch sử từ đầu tháng trước (xem CAPTION_HISTORY_DAYS ở server/snapshot/data.js). Trả null khi chưa có lịch sử.
  */
-export function buildReverseCaption(historyRows, backlogRows = []) {
+export function buildReverseCaption(historyRows) {
   const dates = reportDates(historyRows, Infinity);
   if (!dates.length) return null;
   const day = dates[dates.length - 1];
   const label = shortDate(day);
   const ranges = periodRanges(day);
   const rows = normalizeDashboardRows(historyRows).map(row => ({ ...row, partner: partnerLabel(String(getHubType(row)).trim()) }));
-  const backlog = buildBacklogTable(backlogRows, historyRows);
-  const g0ByWh = backlog ? new Map(backlog.rows.map(row => [row.whId, row.g0])) : null;
 
-  const block = (title, scope, { top = false, withG0 = false } = {}) => {
+  const block = (title, scope, { top = false } = {}) => {
     const scoped = scope ? rows.filter(row => row.partner === scope) : rows;
     const period = (name, range) => {
       const current = rateRange(scoped, range.from, range.to);
@@ -237,16 +236,16 @@ export function buildReverseCaption(historyRows, backlogRows = []) {
     };
     const lines = [`Tỷ lệ LTC của ${title}:`, `ngày N-1 (${label}): ${formatPct(rateRange(scoped, day, day))}`, period('WTD', ranges.wtd), period('MTD', ranges.mtd)];
     if (top) {
-      lines.push(`top ${TOP_WORST} BC tệ nhất ngày N-1:`);
-      const worst = worstHubs(scoped, day, withG0 ? g0ByWh : null);
+      lines.push(`top ${TOP_WORST} BC trễ nhiều nhất ngày N-1:`);
+      const worst = worstHubs(scoped, day);
       if (!worst.length) lines.push('–');
-      worst.forEach(hub => lines.push(`${hub.name}: ${fmtInt(hub.vol)} đơn, ${withG0 ? `${hub.g0 === null ? '–' : fmtInt(hub.g0)} đơn 0 lần gán, ` : ''}${formatPct(hub.rate)} LTC`));
+      worst.forEach(hub => lines.push(`${hub.name}: ${fmtInt(hub.vol)} đơn, ${fmtInt(hub.late)} đơn trễ, ${formatPct(hub.rate)} LTC`));
     }
     return lines.join('\n');
   };
 
   return [
-    block('BCKD', BCKD_HUB_TYPE, { top: true, withG0: true }),
+    block('BCKD', BCKD_HUB_TYPE, { top: true }),
     block('BC', 'BC', { top: true }),
     block('AHM', 'AHM'),
     block('Toàn quốc', null)

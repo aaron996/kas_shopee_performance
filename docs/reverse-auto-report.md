@@ -24,10 +24,10 @@ Tỷ lệ LTC của BCKD:
 ngày N-1 (dd/MM): x.x%
 WTD: x.x%, tăng/giảm x.x% so với WTD tuần trước
 MTD: x.x%, tăng/giảm x.x% so với MTD tháng trước
-top 3 BC tệ nhất ngày N-1:
-<tên kho>: n đơn, n đơn 0 lần gán, x.x% LTC      (×3)
+top 3 BC trễ nhiều nhất ngày N-1:
+<tên kho>: n đơn, n đơn trễ, x.x% LTC      (×3)
 —————————————
-Tỷ lệ LTC của BC:        (cùng cấu trúc, top 3 chỉ có "n đơn, x.x% LTC")
+Tỷ lệ LTC của BC:        (cùng cấu trúc)
 —————————————
 Tỷ lệ LTC của AHM:       (N-1, WTD, MTD; không có top 3)
 —————————————
@@ -38,11 +38,10 @@ Tỷ lệ LTC của Toàn quốc: (N-1, WTD, MTD; không có top 3)
 - WTD = thứ Hai → N-1; so với cùng số ngày của tuần trước. MTD = mùng 1 → N-1; so với mùng 1 → cùng ngày của tháng trước (tháng trước ngắn hơn thì cắt ở ngày cuối).
   Mỗi kỳ cộng `pud` và `mau_pu` rồi mới chia (không lấy trung bình tỷ lệ theo ngày). Kỳ trước chưa có dữ liệu thì ghi "chưa có … để so sánh".
 - Chênh lệch **tăng/giảm là điểm %** (LTC kỳ này − LTC kỳ trước), không phải % tương đối.
-- Top 3 = 3 kho có LTC thấp nhất ngày N-1 (có đơn; hoà thì kho nhiều đơn hơn xếp trước), loại Hub BC KD hoặc BC. "đơn" = `mau_pu` ngày N-1.
-  "đơn 0 lần gán" (chỉ BC KD) = cột Gán 0 của snapshot backlog mới nhất (tồn ≤ 7 ngày, ghép theo `wh_id`), không phải số đơn riêng của N-1; chưa có backlog thì hiện `–`.
+- Top 3 = 3 kho BC KD (hoặc BC) có **nhiều đơn trễ nhất** ngày N-1, xếp theo đơn trễ giảm dần (hoà thì LTC thấp hơn trước). Đơn trễ = `mau_pu − pud` (không âm), "đơn" = `mau_pu`. Không còn số liệu gán lấy trong tin.
 - Toàn quốc = mọi loại Hub (AHM, BC, BC KD, GXT, KHL…), nên không bằng tổng ba khối còn lại.
 - n8n lấy caption bằng `GET /api/snapshot-summary?view=reverse-caption&token=<token>` → `{ caption }` (cùng token với ảnh; 404 khi chưa có lịch sử).
-  Endpoint đọc lịch sử 70 ngày (`CAPTION_HISTORY_DAYS`, đủ tới đầu tháng trước); ảnh vẫn chỉ đọc 10 ngày.
+  Cùng một hàm dựng tin cho mọi kênh (Telegram, GTalk). Endpoint đọc lịch sử 70 ngày (`CAPTION_HISTORY_DAYS`, đủ tới đầu tháng trước); ảnh vẫn chỉ đọc 10 ngày.
   Gửi `caption` làm caption của `sendPhoto` thay cho chuỗi tự ghép ở node `Tao URL anh`.
   **Giới hạn caption Telegram là 1.024 ký tự**; tin này khoảng 900–1.000 ký tự tuỳ độ dài tên kho. Nếu bị Telegram từ chối thì gửi ảnh không caption rồi gửi `caption` bằng `sendMessage` (giới hạn 4.096).
 
