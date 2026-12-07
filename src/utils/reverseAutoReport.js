@@ -195,7 +195,7 @@ function deltaText(current, previous, label) {
   return `${diff > 0 ? 'tăng' : 'giảm'} ${Math.abs(diff).toFixed(1)}% so với ${label}`;
 }
 
-// Xếp theo số đơn trễ (mau_pu − pud, không âm) giảm dần; hoà thì LTC thấp hơn trước.
+// Xếp theo số đơn chưa LTC (mau_pu − pud, không âm) giảm dần; hoà thì LTC thấp hơn trước.
 function worstHubs(rows, day) {
   const groups = new Map();
   rows.filter(row => row.report_date === day).forEach(row => {
@@ -216,7 +216,7 @@ function worstHubs(rows, day) {
 /**
  * Tin nhắn gửi kèm ảnh Telegram (LTC = lấy thành công = % PUD): bốn khối BC KD, BC, AHM, Toàn quốc. Mỗi khối có ngày mới nhất có trong
  * lịch sử (N-1), WTD so với WTD tuần trước và MTD so với MTD tháng trước (cùng số ngày đã trôi; cộng tử và mẫu cả kỳ rồi mới chia).
- * BC KD và BC có thêm top 3 bưu cục có nhiều đơn trễ nhất N-1 (đơn trễ = mau_pu − pud).
+ * BC KD và BC có thêm top 3 bưu cục có nhiều đơn chưa LTC nhất N-1 (đơn chưa LTC = mau_pu − pud).
  * Chênh lệch là điểm %. Toàn quốc là mọi loại Hub (gồm GXT, KHL), lớn hơn tổng ba khối trên. Ngày ghi theo dữ liệu thật để dữ liệu trễ nhìn là biết.
  * Cần lịch sử từ đầu tháng trước (xem CAPTION_HISTORY_DAYS ở server/snapshot/data.js). Trả null khi chưa có lịch sử.
  */
@@ -236,10 +236,10 @@ export function buildReverseCaption(historyRows) {
     };
     const lines = [`Tỷ lệ LTC của ${title}:`, `ngày N-1 (${label}): ${formatPct(rateRange(scoped, day, day))}`, period('WTD', ranges.wtd), period('MTD', ranges.mtd)];
     if (top) {
-      lines.push(`top ${TOP_WORST} BC trễ nhiều nhất ngày N-1:`);
+      lines.push(`top ${TOP_WORST} BC chưa LTC nhiều nhất ngày N-1:`);
       const worst = worstHubs(scoped, day);
       if (!worst.length) lines.push('–');
-      worst.forEach(hub => lines.push(`${hub.name}: ${fmtInt(hub.vol)} đơn, ${fmtInt(hub.late)} đơn trễ, ${formatPct(hub.rate)} LTC`));
+      worst.forEach(hub => lines.push(`${hub.name}: ${formatPct(hub.rate)} LTC (${fmtInt(hub.pud)}/${fmtInt(hub.vol)})`));
     }
     return lines.join('\n');
   };

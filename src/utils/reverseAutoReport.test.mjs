@@ -147,19 +147,19 @@ test('caption: four blocks with N-1, WTD and MTD vs the previous week / month, a
     'WTD: 58.4%, giảm 16.6% so với WTD tuần trước',
     // MTD = 213/350 = 60.9%; 01..02/11 = 120/200 = 60.0%
     'MTD: 60.9%, tăng 0.9% so với MTD tháng trước',
-    'top 3 BC trễ nhiều nhất ngày N-1:',
-    'HNO KD Cầu Giấy: 100 đơn, 60 đơn trễ, 40.0% LTC',
-    'HNO KD Hà Đông: 80 đơn, 20 đơn trễ, 75.0% LTC',
-    'HNO KD Đống Đa: 50 đơn, 5 đơn trễ, 90.0% LTC',
+    'top 3 BC chưa LTC nhiều nhất ngày N-1:',
+    'HNO KD Cầu Giấy: 40.0% LTC (40/100)',
+    'HNO KD Hà Đông: 75.0% LTC (60/80)',
+    'HNO KD Đống Đa: 90.0% LTC (45/50)',
     '—————————————',
     'Tỷ lệ LTC của BC:',
     'ngày N-1 (02/12): 71.9%',
     'WTD: 71.9%, chưa có WTD tuần trước để so sánh',
     'MTD: 71.9%, chưa có MTD tháng trước để so sánh',
-    'top 3 BC trễ nhiều nhất ngày N-1:',
-    'Bưu cục X: 100 đơn, 40 đơn trễ, 60.0% LTC',
-    'Bưu cục Y: 100 đơn, 10 đơn trễ, 90.0% LTC',
-    'Bưu cục Z: 10 đơn, 9 đơn trễ, 10.0% LTC',
+    'top 3 BC chưa LTC nhiều nhất ngày N-1:',
+    'Bưu cục X: 60.0% LTC (60/100)',
+    'Bưu cục Y: 90.0% LTC (90/100)',
+    'Bưu cục Z: 10.0% LTC (1/10)',
     '—————————————',
     'Tỷ lệ LTC của AHM:',
     'ngày N-1 (02/12): 80.0%',
@@ -184,13 +184,13 @@ test('caption: a hub type without orders shows – and an empty top list; no his
   const rows = [hist(day(2), 'HNO', '(HNO) KD A', 'BC KD', 10, 5, 'A')];
   const text = buildReverseCaption(rows);
   assert.match(text, /Tỷ lệ LTC của AHM:\nngày N-1 \(02\/11\): –\n/);
-  assert.match(text, /HNO KD A: 10 đơn, 5 đơn trễ, 50\.0% LTC/);
-  assert.match(text, /Tỷ lệ LTC của BC:\nngày N-1 \(02\/11\): –\n[^\n]*\n[^\n]*\ntop 3 BC trễ nhiều nhất ngày N-1:\n–\n/);
+  assert.match(text, /HNO KD A: 50\.0% LTC \(5\/10\)/);
+  assert.match(text, /Tỷ lệ LTC của BC:\nngày N-1 \(02\/11\): –\n[^\n]*\n[^\n]*\ntop 3 BC chưa LTC nhiều nhất ngày N-1:\n–\n/);
   assert.equal(buildReverseCaption([]), null);
 });
 
-test('caption stays under the Telegram caption limit with realistic hub names', () => {
-  const names = ['(HCM) KD Thuận An Bình Dương', '(HNO) KD Long Biên Gia Thụy', '(HCM) KD Quận 12 Hiệp Thành', '(HNO) BC Hoài Đức Dương Nội', '(HNO) BC Đông Anh Cổ Loa', '(THO) BC Hoằng Hóa Thanh'];
-  const rows = names.flatMap((name, index) => [1, 2, 3].map(n => hist(d(12, n), 'HNO', name, index < 3 ? 'BC KD' : 'BC', 1234, 400 + index, `W${index}`)));
-  assert.ok(buildReverseCaption(rows).length < 1024);
+test('caption length: stays under the 1024-char Telegram photo caption even with very long hub names', () => {
+  const make = names => names.flatMap((name, index) => [1, 2, 3].map(n => hist(d(12, n), 'HNO', name, index < 3 ? 'BC KD' : 'BC', 1234, 400 + index, `W${index}`)));
+  const long = make(['(HCM) KD Thuận An Bình Dương', '(HNO) KD Long Biên Gia Thụy', '(HCM) KD Quận 12 Hiệp Thành', '(HNO) BC Hoài Đức Dương Nội', '(HNO) BC Đông Anh Cổ Loa', '(THO) BC Hoằng Hóa Thanh']);
+  assert.ok(buildReverseCaption(long).length < 1024);
 });
