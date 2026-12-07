@@ -38,7 +38,7 @@ Tỷ lệ LTC của Toàn quốc: (N-1, WTD, MTD; không có top 3)
 - WTD = thứ Hai → N-1; so với cùng số ngày của tuần trước. MTD = mùng 1 → N-1; so với mùng 1 → cùng ngày của tháng trước (tháng trước ngắn hơn thì cắt ở ngày cuối).
   Mỗi kỳ cộng `pud` và `mau_pu` rồi mới chia (không lấy trung bình tỷ lệ theo ngày). Kỳ trước chưa có dữ liệu thì ghi "chưa có … để so sánh".
 - Chênh lệch **tăng/giảm là điểm %** (LTC kỳ này − LTC kỳ trước), không phải % tương đối.
-- Top 3 = 3 kho BC KD (hoặc BC) có **nhiều đơn trễ nhất** ngày N-1, xếp theo đơn trễ giảm dần (hoà thì LTC thấp hơn trước). Đơn trễ = `mau_pu − pud` (không âm), "đơn" = `mau_pu`. Không còn số liệu gán lấy trong tin.
+- Top 3 = 3 kho BC KD (hoặc BC) có **nhiều đơn trễ nhất** ngày N-1, xếp theo đơn trễ giảm dần (hoà thì LTC thấp hơn trước). Đơn trễ = `mau_pu − pud` = đơn hẹn lấy N-1 chưa lấy thành công tới hết N-1, "đơn" = `mau_pu`. Không còn số liệu gán lấy trong tin.
 - Toàn quốc = mọi loại Hub (AHM, BC, BC KD, GXT, KHL…), nên không bằng tổng ba khối còn lại.
 - n8n lấy caption bằng `GET /api/snapshot-summary?view=reverse-caption&token=<token>` → `{ caption }` (cùng token với ảnh; 404 khi chưa có lịch sử).
   Cùng một hàm dựng tin cho mọi kênh (Telegram, GTalk). Endpoint đọc lịch sử 70 ngày (`CAPTION_HISTORY_DAYS`, đủ tới đầu tháng trước); ảnh vẫn chỉ đọc 10 ngày.
@@ -48,7 +48,7 @@ Tỷ lệ LTC của Toàn quốc: (N-1, WTD, MTD; không có top 3)
 ## Nguồn và cách tính
 
 - **% PUD / vol**: bảng `kas_reverse_history` (datajob `data_job_daily_reverse`, tab `reverse` → Apps Script `syncReverseHistory`).
-  % PUD = `SUM(pud) / SUM(mau_pu)` (định nghĩa PUD của app, `metricGlossary.js`); `pud` không là tập con của `mau_pu` nên tỷ lệ có thể vượt 100% (không cắt).
+  % PUD = `SUM(pud) / SUM(mau_pu)` (định nghĩa PUD của app, `metricGlossary.js`); `pud` chỉ gồm đơn mới của ngày d đã lấy tới hết D-1 nên `pud <= mau_pu` (xem [reverse-pud.md](reverse-pud.md)).
   Trước đây cột trái là % OPR (`ontime_pu_opr / mau_pu`), đối chiếu được với cột "Ontime Success" của file mẫu KA (05/11: 42,45% so với 42,48%); đã đổi sang PUD theo yêu cầu.
   Vol = `mau_pu`. Dữ liệu tính đến D-1; ảnh lấy 7 ngày mới nhất có trong bảng.
 - **Backlog BCKD**: snapshot mới nhất của `kas_reverse_backlog` (datajob `data_job_daily_reverse_backlog`, tab `reverse_backlog` →

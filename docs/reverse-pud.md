@@ -1,17 +1,24 @@
 # PUD của SPE Reverse
 
-PUD dùng `SUM(pud) / SUM(mau_pud) × 100%`, với mẫu riêng ở cột J của tab `reverse`.
-Không dùng `mau_pu`, không lấy trung bình tỷ lệ giữa các hub/ngày và chưa gán target.
-Các dòng có `mau_pu = 0` vẫn có thể có mẫu PUD.
+**PUD = `SUM(pud) / SUM(mau_pu) × 100%`**, tính theo **ngày hẹn lấy** (`loaddate_final`), cùng mẫu `mau_pu` với 1st Pickup/OPR. Chưa gán target.
+Nguồn là `docs/sql/pick_reverse_14d.sql` (datajob `data_job_daily_reverse`, sync hằng ngày D-14..D-1):
 
-> **Cập nhật 12/11/2026:** theo #265, PUD hiện = `SUM(pud) / SUM(mau_pu)` (không dùng `mau_pud`; `mau_pud` chỉ dùng cho tab Backlog).
-> `pud` không phải tập con của `mau_pu` (11/11: 268/1.275 dòng có `pud > mau_pu`), nên không còn ràng buộc `pud <= mau_pu`;
-> chỉ giá trị thiếu/âm mới là "–". Tỷ lệ một hub có thể vượt 100%. Các đoạn bên dưới nói về mẫu riêng `mau_pud` là mô tả cũ.
+- `mau_pu` = số đơn **mới** của ngày d (ngày hẹn lấy = d).
+- `pud` = số đơn mới của ngày d đã lấy thành công tính tới hết **D-1** (`pick_date <= win_end`, không phụ thuộc giờ chạy datajob), bất kể lấy vào ngày nào.
+  Không tính đơn tồn từ các ngày trước nên **`pud <= mau_pu`**, tỷ lệ không vượt 100%, và `mau_pu - pud` là số đơn của ngày d chưa lấy thành công
+  (gồm cả đơn bị huỷ sau ngày d, vì vẫn nằm trong `mau_pu`).
+- `ontime_pu_opr` chỉ tính đơn lấy tới hết ngày d (`pick_date <= d`), nên PUD >= OPR: ngày D-1 hai số bằng nhau, từ D-2 trở đi PUD cao hơn do đơn lấy bù.
+- `mau_pud` = `COUNT(*)` của pool (đơn tồn + đơn mới), chỉ dùng cho tab Backlog, **không** dùng làm mẫu PUD.
 
-> **Cập nhật 27/11/2026 (team KA):** PUD tính theo **ngày hẹn lấy** như 1st Pickup/OPR: `SUM(pud) / SUM(mau_pu)`.
-> Một ngày thử `mau_pud` = đơn tạo trong ngày (#289) đã được hoàn lại. Nguồn là `docs/sql/pick_reverse_14d.sql` (datajob hằng ngày):
-> `pud` = đơn trong pool (hẹn lấy <= ngày d, trong 14 ngày, còn mở đầu ngày d) đã lấy tới hết ngày d, `mau_pud` = `COUNT(*)` của pool
-> chỉ dùng cho tab Backlog. Lịch sử 01/10–12/11 được ghi lại bằng `docs/sql/pick_reverse_backfill_20261001.sql`.
+**Độ chín của ngày:** vì `pud` tính tới hết D-1, ngày càng gần hiện tại càng có ít thời gian để đơn được lấy bù, nên PUD của D-1 (= OPR) và vài ngày gần nhất thấp hơn giá trị cuối cùng
+(06/12: 36,4%, 05/12: 56,0%, 04/12: 67,5%, trong khi các ngày đã chín cuối tháng 11 khoảng 72-75%). So kỳ này với kỳ trước (WTD, MTD) mà không tính đến điều này sẽ thấy "giảm" dù hiệu suất không đổi.
+Hàng ngày datajob ghi đè D-14..D-1 nên số của một ngày tăng dần tới khi ra khỏi cửa sổ 14 ngày; sau đó chỉ còn giá trị cuối.
+
+Kiểm tra 07/12/2026 trên `kas_reverse_history` (SPE Reverse, 09/08-06/12, 120 ngày): không có dòng nào `pud > mau_pu`.
+Các ngày 01/10-12/11 được backfill lại ngày 30/11. Các ngày 09/08-30/09 vẫn từ lần sync 19/10 (chưa rõ cùng định nghĩa hay không).
+
+Lịch sử định nghĩa (chỉ để tra cứu): ban đầu `SUM(pud) / SUM(mau_pud)` với mẫu riêng ở cột J của tab `reverse`; 12/11 (#265) đổi sang `mau_pu`;
+27/11 (team KA) tính theo ngày hẹn lấy, `pud` lúc đó là số đơn của cả pool đã lấy tới hết ngày d (nên từng có dòng `pud > mau_pu`: 11/11 có 268/1.275 dòng); sau đó đổi thành định nghĩa hiện tại ở trên.
 
 ## Luồng dữ liệu
 
@@ -68,4 +75,4 @@ Mã script trong repo gọi RPC upsert mới. Script đang triển khai vẫn c�
 wrapper ở database đảm bảo hành vi upsert cho cả hai tên.
 
 ## Chatbot trong app và MCP
-`metric = 'pud'` có trong `get_metric_summary`, `get_latest_metric_summary`, `get_metric_trend`, `get_metric_change_drivers`, chỉ cho client SPE Reverse (client khác báo "PUD chỉ có cho client SPE Reverse", không đọc DB). Công thức theo dashboard: `sum(pud) / sum(mau_pu) × 100`, chưa có target, có thể > 100% vì `pud` không là tập con của `mau_pu`. Đọc từ `kas_reverse_history` qua `get_kas_daily_range_compact` (`server/chat/reverse-data.js`). Lọc/nhóm theo Tỉnh thành hoặc Lane chưa hỗ trợ cho PUD (RPC `get_kas_detail_summary` chưa trả cột `pud`). Test: `server/chat/pud-metric.test.mjs`.
+`metric = 'pud'` có trong `get_metric_summary`, `get_latest_metric_summary`, `get_metric_trend`, `get_metric_change_drivers`, chỉ cho client SPE Reverse (client khác báo "PUD chỉ có cho client SPE Reverse", không đọc DB). Công thức theo dashboard: `sum(pud) / sum(mau_pu) × 100`, chưa có target, `pud <= mau_pu` nên không vượt 100%. Đọc từ `kas_reverse_history` qua `get_kas_daily_range_compact` (`server/chat/reverse-data.js`). Lọc/nhóm theo Tỉnh thành hoặc Lane chưa hỗ trợ cho PUD (RPC `get_kas_detail_summary` chưa trả cột `pud`). Test: `server/chat/pud-metric.test.mjs`.

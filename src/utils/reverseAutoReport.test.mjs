@@ -7,7 +7,7 @@ const day = n => `2026-11-${String(n).padStart(2, '0')}`;
 
 test('% PUD is pud / mau_pu, can exceed 100 and is null when there is no sample', () => {
   assert.equal(pudRateOf(100, 85), 85);
-  assert.equal(pudRateOf(100, 120), 120, 'pud không là tập con của mau_pu nên không cắt ở 100%');
+  assert.equal(pudRateOf(100, 120), 120, 'không cắt ở 100% để lỗi dữ liệu (pud > mau_pu) không bị che');
   assert.equal(pudRateOf(0, 5), null);
 });
 

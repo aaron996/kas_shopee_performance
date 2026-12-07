@@ -1,3 +1,5 @@
+-- LƯU Ý (07/12/2026): file này còn định nghĩa pud CŨ (SUM(is_picked) trên cả pool, có thể pud > mau_pu). Định nghĩa hiện tại ở pick_reverse_14d.sql:
+-- pud = SUM(is_pud), chỉ đơn mới của ngày d đã lấy tới hết D-1. Không chạy lại file này khi chưa cập nhật is_pud theo 14d (và đặt win_end đúng mốc "tới hết ngày" cần tính).
 -- Backfill SPE Reverse (client 224845) cho kas_reverse_history, cùng logic NGÀY HẸN LẤY với pick_reverse_14d.sql (27/11/2026):
 -- mau_pu chung cho 1st Pickup/OPR/PUD, pud = đơn trong pool đã lấy tới hết ngày d, mau_pud = COUNT(*) pool (cho tab Backlog).
 -- Chỉ khác cửa sổ cố định: 2026-10-01 .. 2026-11-26 (D-1 tại 27/11; sau đó datajob hằng ngày ghi D-14..D-1). Dán kết quả vào tab

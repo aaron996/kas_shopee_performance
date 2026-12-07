@@ -19,8 +19,8 @@ const regionOf = row => {
   return !region || region.toUpperCase() === 'N/A' ? '' : region;
 };
 
-// % PUD = pud / mau_pu, cùng định nghĩa PUD của app (src/data/metricGlossary.js, docs/reverse-pud.md). `pud` không là tập con của
-// `mau_pu` nên tỷ lệ có thể vượt 100% (không cắt). Mẫu bằng 0 thì không có tỷ lệ (null, hiện "–").
+// % PUD = pud / mau_pu, cùng định nghĩa PUD của app (src/data/metricGlossary.js, docs/reverse-pud.md). Theo định nghĩa hiện tại `pud <= mau_pu`
+// (đơn mới của ngày đã lấy tới hết D-1); hàm vẫn không cắt ở 100% để lỗi dữ liệu không bị che. Mẫu bằng 0 thì không có tỷ lệ (null, hiện "–").
 export const pudRateOf = (vol, pud) => (vol > 0 ? (pud / vol) * 100 : null);
 
 // Mã tỉnh trong tên kho BC KD, ví dụ "(HNO) KD Cầu Giấy" → Hà Nội. Theo địa giới sau sáp nhập: Bình Dương → TP.HCM,
