@@ -295,6 +295,8 @@ test('fetchReverseSnapshot reads recent history and only the latest backlog snap
   assert.deepEqual(result.history.map(r => r.id), [2, 3], 'cửa sổ 10 ngày, đúng client');
   assert.deepEqual(result.backlog.map(r => r.id), [2, 3], 'chỉ snapshot mới nhất');
   assert.ok(calls.some(c => c.table === 'kas_reverse_history' && c.gte.report_date === '2026-11-10'));
+  const wide = await fetchReverseSnapshot(fakeReverseSupabase(tables), now, { historyDays: 70 });
+  assert.deepEqual(wide.history.map(r => r.id), [1, 2, 3], 'historyDays nới cửa sổ cho caption WTD/MTD');
 
   const empty = await fetchReverseSnapshot(fakeReverseSupabase({ kas_reverse_history: tables.kas_reverse_history, kas_reverse_backlog: [] }), now);
   assert.deepEqual(empty.backlog, [], 'chưa có snapshot nào → mảng rỗng, không lỗi');
@@ -343,21 +345,27 @@ test('summary endpoint view=reverse-report needs a login and returns the packed 
 });
 
 test('summary endpoint view=reverse-caption returns the Telegram caption built from the Reverse history', async () => {
+  const historyOptions = [];
   const handler = createSnapshotSummaryHandler({
     readConfig: () => ({ secret: SECRET, supabaseUrl: 'https://x', serviceRoleKey: 'k' }),
     createServiceClient: () => ({}),
-    fetchReverse: async () => ({
+    fetchReverse: async (_client, _now, options) => {
+      historyOptions.push(options);
+      return {
       history: [{ report_date: '2026-09-27', region: 'HNO', hub: 'Bưu cục X', hub_type: 'BC', client_name: 'SPE Reverse', mau_pu: 10, ontime_pu_opr: 0, pud: 5 }],
       backlog: []
-    }),
+      };
+    },
     now: () => NOW
   });
   const { token } = issueSnapshotToken(SECRET, NOW);
   const res = createResponse();
   await handler({ method: 'GET', url: `/api/snapshot-summary?view=reverse-caption&token=${encodeURIComponent(token)}` }, res);
   assert.equal(res.statusCode, 200);
-  assert.match(res.body.caption, /^Tỷ lệ LTC ngày 27\/09:\n- AHM đạt –\n- BC đạt 50\.0%/);
-  assert.match(res.body.caption, /Toàn Quốc L7D:\nLTC đạt 50\.0%$/);
+  assert.match(res.body.caption, /^Tỷ lệ LTC của BCKD:\nngày N-1 \(27\/09\): –\n/);
+  assert.match(res.body.caption, /Tỷ lệ LTC của BC:\nngày N-1 \(27\/09\): 50\.0%\n/);
+  assert.match(res.body.caption, /Tỷ lệ LTC của Toàn quốc:\nngày N-1 \(27\/09\): 50\.0%\n/);
+  assert.deepEqual(historyOptions, [{ historyDays: 70 }], 'caption đọc đủ lịch sử tới đầu tháng trước');
 });
 
 test('summary endpoint view=reverse-caption needs a token and answers 404 without history', async () => {

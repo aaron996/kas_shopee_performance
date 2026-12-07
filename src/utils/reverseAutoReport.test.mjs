@@ -125,30 +125,72 @@ test('buildReverseSheet keeps each half independent: no history → no tables, n
   assert.equal(only.backlog, null);
 });
 
-test('caption: LTC by hub type and nationwide on the latest day, then nationwide over the window (pooled, not averaged)', () => {
+const d = (month, date) => `2026-${String(month).padStart(2, '0')}-${String(date).padStart(2, '0')}`;
+
+test('caption: four blocks with N-1, WTD and MTD vs the previous week / month, and the 3 worst BC', () => {
+  // N-1 = thứ Tư 02/12/2026 → WTD = 30/11..02/12 (tuần trước 23/11..25/11); MTD = 01..02/12 (tháng trước 01..02/11).
   const rows = [
-    hist(day(1), 'HNO', 'Kho AHM', 'Ahamove', 100, 50),
-    hist(day(2), 'HNO', 'Kho AHM', 'Ahamove', 100, 80),
-    hist(day(2), 'HNO', 'Bưu cục X', 'BC', 100, 60),
-    hist(day(2), 'HNO', '(HNO) KD Dương Nội', 'BC KD', 50, 25),
-    hist(day(2), 'HNO', 'Kho GXT', 'GXT', 50, 35)
+    hist(d(12, 2), 'HNO', '(HNO) KD Cầu Giấy', 'BC KD', 100, 40, 'A'), hist(d(12, 2), 'HNO', '(HNO) KD Đống Đa', 'BC KD', 50, 45, 'B'),
+    hist(d(12, 2), 'HNO', '(HNO) KD Hà Đông', 'BC KD', 80, 60, 'C'), hist(d(12, 2), 'HNO', '(HNO) KD Thanh Xuân', 'BC KD', 20, 18, 'D'),
+    hist(d(12, 1), 'HNO', '(HNO) KD Cầu Giấy', 'BC KD', 100, 50, 'A'), hist(d(11, 30), 'HNO', '(HNO) KD Cầu Giấy', 'BC KD', 100, 50, 'A'),
+    hist(d(11, 25), 'HNO', '(HNO) KD Cầu Giấy', 'BC KD', 100, 80, 'A'), hist(d(11, 23), 'HNO', '(HNO) KD Cầu Giấy', 'BC KD', 100, 70, 'A'),
+    hist(d(11, 26), 'HNO', '(HNO) KD Cầu Giấy', 'BC KD', 100, 0, 'A'), hist(d(11, 2), 'HNO', '(HNO) KD Cầu Giấy', 'BC KD', 100, 60, 'A'),
+    hist(d(11, 1), 'HNO', '(HNO) KD Cầu Giấy', 'BC KD', 100, 60, 'A'), hist(d(11, 3), 'HNO', '(HNO) KD Cầu Giấy', 'BC KD', 100, 0, 'A'),
+    hist(d(12, 2), 'HNO', 'Bưu cục X', 'BC', 100, 60), hist(d(12, 2), 'HNO', 'Bưu cục Y', 'BC', 100, 90), hist(d(12, 2), 'HNO', 'Bưu cục Z', 'BC', 10, 1),
+    hist(d(12, 2), 'HNO', 'Kho AHM', 'Ahamove', 100, 80), hist(d(12, 1), 'HNO', 'Kho AHM', 'Ahamove', 100, 70),
+    hist(d(12, 2), 'HNO', 'Kho GXT', 'GXT', 100, 50)
   ];
   assert.equal(buildReverseCaption(rows), [
-    'Tỷ lệ LTC ngày 02/11:',
-    '- AHM đạt 80.0%',
-    '- BC đạt 60.0%',
-    '- BC KD đạt 50.0%',
+    'Tỷ lệ LTC của BCKD:',
+    'ngày N-1 (02/12): 65.2%',
+    // WTD = 263/450 = 58.4%; 23..25/11 = 150/200 = 75.0%
+    'WTD: 58.4%, giảm 16.6% so với WTD tuần trước',
+    // MTD = 213/350 = 60.9%; 01..02/11 = 120/200 = 60.0%
+    'MTD: 60.9%, tăng 0.9% so với MTD tháng trước',
+    'top 3 BC trễ nhiều nhất ngày N-1:',
+    'HNO KD Cầu Giấy: 100 đơn, 60 đơn trễ, 40.0% LTC',
+    'HNO KD Hà Đông: 80 đơn, 20 đơn trễ, 75.0% LTC',
+    'HNO KD Đống Đa: 50 đơn, 5 đơn trễ, 90.0% LTC',
     '—————————————',
-    'Toàn quốc ngày 02/11:',
-    'LTC đạt 66.7%',
+    'Tỷ lệ LTC của BC:',
+    'ngày N-1 (02/12): 71.9%',
+    'WTD: 71.9%, chưa có WTD tuần trước để so sánh',
+    'MTD: 71.9%, chưa có MTD tháng trước để so sánh',
+    'top 3 BC trễ nhiều nhất ngày N-1:',
+    'Bưu cục X: 100 đơn, 40 đơn trễ, 60.0% LTC',
+    'Bưu cục Y: 100 đơn, 10 đơn trễ, 90.0% LTC',
+    'Bưu cục Z: 10 đơn, 9 đơn trễ, 10.0% LTC',
     '—————————————',
-    'Toàn Quốc L7D:',
-    'LTC đạt 62.5%'
+    'Tỷ lệ LTC của AHM:',
+    'ngày N-1 (02/12): 80.0%',
+    'WTD: 75.0%, chưa có WTD tuần trước để so sánh',
+    'MTD: 75.0%, chưa có MTD tháng trước để so sánh',
+    '—————————————',
+    'Tỷ lệ LTC của Toàn quốc:',
+    'ngày N-1 (02/12): 67.3%',
+    'WTD: 64.0%, giảm 11.0% so với WTD tuần trước',
+    'MTD: 65.6%, tăng 5.6% so với MTD tháng trước'
   ].join('\n'));
 });
 
-test('caption: a hub type without orders on the latest day shows – and no history gives null', () => {
-  const rows = [hist(day(1), 'HNO', 'Bưu cục X', 'BC', 10, 5), hist(day(2), 'HNO', 'Bưu cục X', 'BC', 10, 5)];
-  assert.match(buildReverseCaption(rows), /- AHM đạt –\n/);
+test('caption: previous month shorter than the day count is clamped, January compares with December', () => {
+  const rows = [hist('2027-03-31', 'HNO', 'Bưu cục X', 'BC', 10, 5), hist('2027-02-28', 'HNO', 'Bưu cục X', 'BC', 10, 8), hist('2027-02-01', 'HNO', 'Bưu cục X', 'BC', 10, 6)];
+  assert.match(buildReverseCaption(rows), /MTD: 50\.0%, giảm 20\.0% so với MTD tháng trước/, 'MTD 31/03 so với cả tháng 2 (cắt ở 28): 14/20 = 70%');
+  const jan = [hist('2027-01-04', 'HNO', 'Bưu cục X', 'BC', 10, 5), hist('2026-12-03', 'HNO', 'Bưu cục X', 'BC', 10, 7), hist('2026-12-05', 'HNO', 'Bưu cục X', 'BC', 10, 0)];
+  assert.match(buildReverseCaption(jan), /MTD: 50\.0%, giảm 20\.0% so với MTD tháng trước/, 'tháng 1 so với 01..04/12 = 7/10');
+});
+
+test('caption: a hub type without orders shows – and an empty top list; no history gives null', () => {
+  const rows = [hist(day(2), 'HNO', '(HNO) KD A', 'BC KD', 10, 5, 'A')];
+  const text = buildReverseCaption(rows);
+  assert.match(text, /Tỷ lệ LTC của AHM:\nngày N-1 \(02\/11\): –\n/);
+  assert.match(text, /HNO KD A: 10 đơn, 5 đơn trễ, 50\.0% LTC/);
+  assert.match(text, /Tỷ lệ LTC của BC:\nngày N-1 \(02\/11\): –\n[^\n]*\n[^\n]*\ntop 3 BC trễ nhiều nhất ngày N-1:\n–\n/);
   assert.equal(buildReverseCaption([]), null);
+});
+
+test('caption stays under the Telegram caption limit with realistic hub names', () => {
+  const names = ['(HCM) KD Thuận An Bình Dương', '(HNO) KD Long Biên Gia Thụy', '(HCM) KD Quận 12 Hiệp Thành', '(HNO) BC Hoài Đức Dương Nội', '(HNO) BC Đông Anh Cổ Loa', '(THO) BC Hoằng Hóa Thanh'];
+  const rows = names.flatMap((name, index) => [1, 2, 3].map(n => hist(d(12, n), 'HNO', name, index < 3 ? 'BC KD' : 'BC', 1234, 400 + index, `W${index}`)));
+  assert.ok(buildReverseCaption(rows).length < 1024);
 });

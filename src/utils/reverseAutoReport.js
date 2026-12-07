@@ -159,32 +159,95 @@ export function buildReverseSheet(historyRows, backlogRows) {
   };
 }
 
-const CAPTION_HUB_TYPES = ['AHM', 'BC', 'BC KD'];
 const CAPTION_DIVIDER = '—————————————';
+const TOP_WORST = 3;
 const shortDate = day => `${day.slice(8, 10)}/${day.slice(5, 7)}`;
+const fmtInt = value => String(Math.round(num(value))).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+
+// Ngày dạng 'YYYY-MM-DD', tính theo UTC để không lệch múi giờ.
+const addDays = (day, n) => new Date(Date.parse(`${day}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
+const weekStartOf = day => addDays(day, -((new Date(`${day}T00:00:00Z`).getUTCDay() + 6) % 7));
+const daysInMonth = (year, month) => new Date(Date.UTC(year, month, 0)).getUTCDate();
+// Kỳ trước = cùng số ngày đã trôi: WTD → T2..cùng thứ của tuần trước; MTD → mùng 1..cùng ngày của tháng trước (cắt ở ngày cuối nếu tháng trước ngắn hơn).
+function periodRanges(day) {
+  const week = weekStartOf(day);
+  const [year, month, date] = day.split('-').map(Number);
+  const prevYear = month === 1 ? year - 1 : year, prevMonth = month === 1 ? 12 : month - 1;
+  const pad = n => String(n).padStart(2, '0');
+  return {
+    wtd: { from: week, to: day, prevFrom: addDays(week, -7), prevTo: addDays(day, -7), prevLabel: 'tuần trước' },
+    mtd: {
+      from: `${year}-${pad(month)}-01`, to: day, prevFrom: `${prevYear}-${pad(prevMonth)}-01`,
+      prevTo: `${prevYear}-${pad(prevMonth)}-${pad(Math.min(date, daysInMonth(prevYear, prevMonth)))}`, prevLabel: 'tháng trước'
+    }
+  };
+}
+
+const sumRange = (rows, from, to) => rows.reduce((acc, row) => (row.report_date >= from && row.report_date <= to
+  ? { vol: acc.vol + num(row.mau_pu), pud: acc.pud + num(row.pud) } : acc), { vol: 0, pud: 0 });
+const rateRange = (rows, from, to) => { const { vol, pud } = sumRange(rows, from, to); return pudRateOf(vol, pud); };
+
+// Chênh lệch tính bằng điểm % (không phải % tương đối). Kỳ trước chưa có dữ liệu thì không so được.
+function deltaText(current, previous, label) {
+  if (current === null || previous === null) return `chưa có ${label} để so sánh`;
+  const diff = Math.round((current - previous) * 10) / 10;
+  if (diff === 0) return `không đổi so với ${label}`;
+  return `${diff > 0 ? 'tăng' : 'giảm'} ${Math.abs(diff).toFixed(1)}% so với ${label}`;
+}
+
+// Xếp theo số đơn trễ (mau_pu − pud, không âm) giảm dần; hoà thì LTC thấp hơn trước.
+function worstHubs(rows, day) {
+  const groups = new Map();
+  rows.filter(row => row.report_date === day).forEach(row => {
+    const whId = String(row.wh_id ?? '').trim();
+    const key = whId || String(row.hub ?? '');
+    if (!groups.has(key)) groups.set(key, { name: shortHubName(row.hub) || (whId ? `Kho ${whId}` : 'Chưa rõ kho'), whId, vol: 0, pud: 0 });
+    const group = groups.get(key);
+    group.vol += num(row.mau_pu);
+    group.pud += num(row.pud);
+    if (!group.whId && whId) group.whId = whId;
+  });
+  return [...groups.values()].filter(group => group.vol > 0)
+    .map(group => ({ ...group, late: Math.max(0, group.vol - group.pud), rate: pudRateOf(group.vol, group.pud) }))
+    .sort((a, b) => b.late - a.late || a.rate - b.rate || a.name.localeCompare(b.name, 'vi'))
+    .slice(0, TOP_WORST);
+}
 
 /**
- * Caption gửi kèm ảnh Telegram (LTC = lấy thành công = % PUD của bảng "Loại Hub"): từng loại Hub và Toàn quốc ở ngày mới nhất có trong
- * lịch sử, rồi Toàn quốc 7 ngày (cộng tử và mẫu cả cửa sổ rồi mới chia, không lấy trung bình bảy tỷ lệ). "Toàn quốc" là dòng Tổng của
- * bảng Loại Hub, gồm mọi loại Hub (AHM, BC, BC KD, GXT, KHL…) nên lớn hơn tổng ba dòng liệt kê. Ngày ghi theo dữ liệu thật,
- * không ghi "N-1", để dữ liệu trễ nhìn là biết. Trả null khi chưa có lịch sử.
+ * Tin nhắn gửi kèm ảnh Telegram (LTC = lấy thành công = % PUD): bốn khối BC KD, BC, AHM, Toàn quốc. Mỗi khối có ngày mới nhất có trong
+ * lịch sử (N-1), WTD so với WTD tuần trước và MTD so với MTD tháng trước (cùng số ngày đã trôi; cộng tử và mẫu cả kỳ rồi mới chia).
+ * BC KD và BC có thêm top 3 bưu cục có nhiều đơn trễ nhất N-1 (đơn trễ = mau_pu − pud).
+ * Chênh lệch là điểm %. Toàn quốc là mọi loại Hub (gồm GXT, KHL), lớn hơn tổng ba khối trên. Ngày ghi theo dữ liệu thật để dữ liệu trễ nhìn là biết.
+ * Cần lịch sử từ đầu tháng trước (xem CAPTION_HISTORY_DAYS ở server/snapshot/data.js). Trả null khi chưa có lịch sử.
  */
 export function buildReverseCaption(historyRows) {
-  const tables = buildPudTables(historyRows);
-  if (!tables.dates.length) return null;
-  const partner = tables.sections.find(section => section.key === 'partner');
-  const last = tables.dates.length - 1;
-  const day = shortDate(tables.dates[last]);
-  const hubRate = label => partner.rows.find(row => row.label === label)?.cells[last].rate ?? null;
-  const window = partner.total.cells.reduce((acc, cell) => ({ vol: acc.vol + cell.vol, pud: acc.pud + cell.pud }), { vol: 0, pud: 0 });
+  const dates = reportDates(historyRows, Infinity);
+  if (!dates.length) return null;
+  const day = dates[dates.length - 1];
+  const label = shortDate(day);
+  const ranges = periodRanges(day);
+  const rows = normalizeDashboardRows(historyRows).map(row => ({ ...row, partner: partnerLabel(String(getHubType(row)).trim()) }));
+
+  const block = (title, scope, { top = false } = {}) => {
+    const scoped = scope ? rows.filter(row => row.partner === scope) : rows;
+    const period = (name, range) => {
+      const current = rateRange(scoped, range.from, range.to);
+      return `${name}: ${formatPct(current)}, ${deltaText(current, rateRange(scoped, range.prevFrom, range.prevTo), `${name} ${range.prevLabel}`)}`;
+    };
+    const lines = [`Tỷ lệ LTC của ${title}:`, `ngày N-1 (${label}): ${formatPct(rateRange(scoped, day, day))}`, period('WTD', ranges.wtd), period('MTD', ranges.mtd)];
+    if (top) {
+      lines.push(`top ${TOP_WORST} BC trễ nhiều nhất ngày N-1:`);
+      const worst = worstHubs(scoped, day);
+      if (!worst.length) lines.push('–');
+      worst.forEach(hub => lines.push(`${hub.name}: ${fmtInt(hub.vol)} đơn, ${fmtInt(hub.late)} đơn trễ, ${formatPct(hub.rate)} LTC`));
+    }
+    return lines.join('\n');
+  };
+
   return [
-    `Tỷ lệ LTC ngày ${day}:`,
-    ...CAPTION_HUB_TYPES.map(label => `- ${label} đạt ${formatPct(hubRate(label))}`),
-    CAPTION_DIVIDER,
-    `Toàn quốc ngày ${day}:`,
-    `LTC đạt ${formatPct(partner.total.cells[last].rate)}`,
-    CAPTION_DIVIDER,
-    'Toàn Quốc L7D:',
-    `LTC đạt ${formatPct(pudRateOf(window.vol, window.pud))}`
-  ].join('\n');
+    block('BCKD', BCKD_HUB_TYPE, { top: true }),
+    block('BC', 'BC', { top: true }),
+    block('AHM', 'AHM'),
+    block('Toàn quốc', null)
+  ].join(`\n${CAPTION_DIVIDER}\n`);
 }

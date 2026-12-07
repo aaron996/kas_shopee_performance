@@ -18,6 +18,8 @@ export const SNAPSHOT_TABLES = {
 export const REVERSE_SNAPSHOT_CLIENT = 'SPE Reverse';
 // Lấy dư so với 7 ngày báo cáo: sync lịch sử trễ một ngày thì vẫn đủ 7 ngày mới nhất.
 const REVERSE_HISTORY_DAYS = 10;
+// Tin nhắn caption cần WTD/MTD so với tuần/tháng trước: lùi tới đầu tháng trước (tối đa ~62 ngày) + dư vài ngày sync trễ.
+export const CAPTION_HISTORY_DAYS = 70;
 
 export const SNAPSHOT_CLIENTS = ['SPB', 'SPE'];
 
@@ -73,8 +75,8 @@ const ictDay = (now, offsetDays = 0) => new Date(now + 7 * 3600 * 1000 + offsetD
 
 // Lịch sử Reverse vài ngày gần nhất + snapshot backlog mới nhất (một ngày, ~4k dòng). Backlog chưa có snapshot nào thì trả mảng rỗng
 // để trang báo "chưa có dữ liệu" thay vì vẽ bảng 0.
-export async function fetchReverseSnapshot(client, now = Date.now()) {
-  const since = ictDay(now, -REVERSE_HISTORY_DAYS);
+export async function fetchReverseSnapshot(client, now = Date.now(), { historyDays = REVERSE_HISTORY_DAYS } = {}) {
+  const since = ictDay(now, -historyDays);
   const history = await fetchAllPages(options => client.from('kas_reverse_history').select('*', options)
     .eq('client_name', REVERSE_SNAPSHOT_CLIENT).gte('report_date', since));
   const { data: latest, error } = await client.from('kas_reverse_backlog').select('snapshot_date')

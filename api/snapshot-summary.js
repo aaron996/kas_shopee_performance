@@ -1,4 +1,4 @@
-import { fetchSnapshotRows, fetchReverseSnapshot, packSnapshotPayload } from '../server/snapshot/data.js';
+import { fetchSnapshotRows, fetchReverseSnapshot, packSnapshotPayload, CAPTION_HISTORY_DAYS } from '../server/snapshot/data.js';
 import { authenticateRequest } from '../server/chat/auth.js';
 import { readCodSmsConfig } from '../server/cod-sms/config.js';
 import { ChatError, toPublicError } from '../server/chat/errors.js';
@@ -13,7 +13,7 @@ import { buildExecutiveSummary, formatExecutiveSummary, formatExecutiveSummaryMa
 // every vùng and hub type — the dashboard's default scope).
 // `?view=reverse-report` is the same data the /snapshot Reverse pictures embed, for the in-app
 // "Báo cáo tự động" tab; it is gated by the user's login (Bearer), not the snapshot token.
-// `?view=reverse-caption&token=…` returns { caption }: the Telegram caption of the Reverse picture (LTC by hub type, nationwide D-1 and L7D),
+// `?view=reverse-caption&token=…` returns { caption }: the Telegram caption of the Reverse picture (LTC of BC KD / BC / AHM / nationwide: D-1, WTD and MTD vs the previous week / month, plus the 3 worst BC),
 // built from the same history rows as the picture so the two always agree.
 // `?view=hno-rows&report=pick|deli` instead returns the rows of the HNO Telegram
 // report, scoped like the dashboard (see scopeHnoReportRows). It lives here to
@@ -59,7 +59,7 @@ export function createSnapshotSummaryHandler(dependencies = {}) {
 
     if (new URL(req.url, 'http://localhost').searchParams.get('view') === 'reverse-caption') {
       try {
-        const { history } = await fetchReverse(createServiceClient(config), now());
+        const { history } = await fetchReverse(createServiceClient(config), now(), { historyDays: CAPTION_HISTORY_DAYS });
         const caption = buildReverseCaption(history);
         if (!caption) {
           sendJson(res, 404, { error: { code: 'SNAPSHOT_NO_DATA', message: 'Chưa có lịch sử Reverse.' } });
