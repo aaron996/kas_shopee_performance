@@ -444,7 +444,7 @@ export default function App() {
           localStorage.setItem('ghn_user', JSON.stringify(userObj));
           setCurrentUser(userObj);
         } else {
-          showToast(`Tài khoản "${email}" không thuộc email GHN (@ghn.vn) và chưa nằm trong danh sách được phép nên không có quyền truy cập ứng dụng này.`, { tone: 'error', title: 'Truy cập bị từ chối', duration: 9000 });
+          showToast(`Tài khoản "${email}" chưa nằm trong danh sách được phép truy cập ứng dụng này. Vui lòng liên hệ Dev để được thêm vào danh sách.`, { tone: 'error', title: 'Truy cập bị từ chối', duration: 9000 });
           supabase.auth.signOut();
           localStorage.removeItem('ghn_user');
           setCurrentUser(null);

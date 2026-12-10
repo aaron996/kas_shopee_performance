@@ -101,7 +101,7 @@ export default function AuthModal({ isOpen }) {
     try {
       setLoading(true);
       if (!(await checkEmailAllowed(email, supabase))) {
-        setErrorMsg(`⚠️ Truy cập bị từ chối: Tài khoản "${email}" không thuộc danh sách được phép truy cập hệ thống GHN (@ghn.vn). Vui lòng đăng nhập bằng email GHN hoặc liên hệ Dev để được thêm vào danh sách.`);
+        setErrorMsg(`⚠️ Truy cập bị từ chối: Tài khoản "${email}" chưa nằm trong danh sách được phép truy cập hệ thống. Vui lòng liên hệ Dev để được thêm vào danh sách.`);
         triggerShake();
         return;
       }
@@ -155,7 +155,7 @@ export default function AuthModal({ isOpen }) {
               </h2>
             </div>
             <p style={{ fontSize: '0.82rem', opacity: 0.9, color: '#e2e8f0' }}>
-              Xác thực quyền truy cập GHN Restricted (@ghn.vn) qua Supabase Auth
+              Chỉ tài khoản GHN (@ghn.vn) trong danh sách được phép mới truy cập được
             </p>
           </div>
         </div>

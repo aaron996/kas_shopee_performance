@@ -2,8 +2,9 @@ export function normalizeEmail(email) {
   return typeof email === 'string' ? email.trim().toLowerCase() : '';
 }
 
-// @ghn.vn is always allowed. Every other address must be on the Supabase
-// allowlist (public.app_allowed_emails), which only the database can answer.
+// Access is a fixed list: every address, @ghn.vn included, must be on the
+// Supabase allowlist (public.app_allowed_emails), which only the database can
+// answer. isGhnEmail is kept for the local-preview switch only.
 export function isGhnEmail(email) {
   return normalizeEmail(email).endsWith('@ghn.vn');
 }
@@ -14,7 +15,6 @@ export function isGhnEmail(email) {
 export async function checkEmailAllowed(email, client) {
   const cleanEmail = normalizeEmail(email);
   if (!cleanEmail) return false;
-  if (isGhnEmail(cleanEmail)) return true;
   if (!client || typeof client.rpc !== 'function') return false;
   try {
     const { data, error } = await client.rpc('is_email_allowed', { p_email: cleanEmail });

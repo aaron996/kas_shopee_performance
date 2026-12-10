@@ -6,11 +6,12 @@ const clientReturning = (result, calls = []) => ({
   rpc: async (name, params) => { calls.push({ name, params }); return result; }
 });
 
-test('ghn.vn addresses are allowed without a database lookup', async () => {
+test('ghn.vn addresses are not implicitly allowed: the database list decides', async () => {
   const calls = [];
   assert.equal(isGhnEmail(' Person@GHN.vn '), true);
-  assert.equal(await checkEmailAllowed('Person@ghn.vn', clientReturning({ data: false, error: null }, calls)), true);
-  assert.equal(calls.length, 0);
+  assert.equal(await checkEmailAllowed('Person@ghn.vn', clientReturning({ data: false, error: null }, calls)), false);
+  assert.deepEqual(calls, [{ name: 'is_email_allowed', params: { p_email: 'person@ghn.vn' } }]);
+  assert.equal(await checkEmailAllowed('person@ghn.vn', clientReturning({ data: true, error: null })), true);
 });
 
 test('other addresses are allowed only when the database allowlist says so', async () => {
