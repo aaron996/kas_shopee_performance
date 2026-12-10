@@ -7,7 +7,7 @@ nội bộ...) đọc cùng bộ dữ liệu dashboard mà chatbot trong app đa
 
 Xác thực bằng **OAuth 2.1**: người dùng đăng nhập Google qua đúng flow Supabase
 Auth mà dashboard đang dùng (`src/components/AuthModal.jsx`), được chặn bằng
-cùng `checkEmailAllowed` (mặc định `@ghn.vn`, hoặc email trong allowlist). Mỗi
+cùng `checkEmailAllowed` (chỉ email có trong allowlist `app_allowed_emails`, kể cả `@ghn.vn`). Mỗi
 người có access token riêng — không có secret tĩnh dùng chung nào để lộ.
 
 ## Vì sao tái dùng CHAT_TOOLS thay vì viết tool mới

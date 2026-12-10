@@ -28,7 +28,7 @@ const GROUPS = [
   ] },
   { label: 'Tài khoản & truy cập', items: [
     { id: 'roles', label: 'Phân quyền', icon: ShieldCheck, description: 'Quản lý quyền User, Admin và Dev cho tài khoản đã đăng nhập.' },
-    { id: 'allowlist', label: 'Email ngoài GHN', icon: Users, description: 'Thêm hoặc xóa email ngoài @ghn.vn được phép đăng nhập vào app.' },
+    { id: 'allowlist', label: 'Email được phép', icon: Users, description: 'Danh sách cố định các email được phép đăng nhập vào app (kể cả @ghn.vn).' },
     { id: 'access', label: 'Lịch sử truy cập', icon: Activity, description: 'Theo dõi người dùng, phiên, thời gian hoạt động và các tab đã xem.' }
   ] }
 ];

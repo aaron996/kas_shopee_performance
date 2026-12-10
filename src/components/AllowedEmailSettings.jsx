@@ -5,7 +5,7 @@ import LoadingScreen from './LoadingScreen';
 
 const ERRORS = {
   ALLOWLIST_FORBIDDEN: 'Chỉ Dev được quản lý danh sách. Hãy tải lại phiên đăng nhập.',
-  ALLOWLIST_GHN_IMPLICIT: 'Email @ghn.vn luôn được phép, không cần thêm vào danh sách.',
+  ALLOWLIST_DEV_PROTECTED: 'Không thể xóa tài khoản Dev. Hãy hạ role ở mục Phân quyền trước.',
   ALLOWLIST_EMAIL_INVALID: 'Email không hợp lệ.',
   ALLOWLIST_SELF_REMOVAL: 'Bạn không thể tự xóa email của mình khỏi danh sách.',
   ALLOWLIST_NOT_FOUND: 'Email này không còn trong danh sách. Hãy tải lại.'
@@ -65,10 +65,10 @@ export default function AllowedEmailSettings() {
   };
 
   return <section className="role-settings" aria-labelledby="allowlist-title">
-    <h2 id="allowlist-title">Email ngoài GHN được phép truy cập</h2>
-    <p>Email @ghn.vn luôn được phép. Chỉ cần thêm các email khác (ví dụ Gmail) vào đây. Người được thêm vẫn phải đăng nhập bằng Google hoặc link OTP; sau đó bạn gán role ở mục Phân quyền.</p>
+    <h2 id="allowlist-title">Email được phép truy cập</h2>
+    <p>Chỉ email có trong danh sách này mới vào được app, kể cả email @ghn.vn. Người được thêm vẫn phải đăng nhập bằng Google hoặc link OTP; sau đó bạn gán role ở mục Phân quyền.</p>
     <form className="role-settings-toolbar" onSubmit={add}>
-      <input type="email" aria-label="Email cần thêm" placeholder="email@gmail.com" value={email} disabled={busy} onChange={event => setEmail(event.target.value)} required />
+      <input type="email" aria-label="Email cần thêm" placeholder="ten@ghn.vn" value={email} disabled={busy} onChange={event => setEmail(event.target.value)} required />
       <input type="text" aria-label="Ghi chú" placeholder="Ghi chú (không bắt buộc)" value={note} maxLength={120} disabled={busy} onChange={event => setNote(event.target.value)} />
       <button type="submit" className="btn-secondary" disabled={busy || !email.trim()}><UserPlus size={16} /> Thêm</button>
       <button type="button" className="btn-secondary" onClick={load} disabled={loading || busy}><RefreshCw size={16} /> Tải lại</button>
@@ -82,7 +82,7 @@ export default function AllowedEmailSettings() {
           <td><button type="button" className="btn-secondary" disabled={busy} onClick={() => remove(item)}><Trash2 size={16} /> Xóa</button></td>
         </tr>)}
       </tbody></table></div>
-      {items.length === 0 && <p>Chưa có email ngoài GHN nào trong danh sách.</p>}
+      {items.length === 0 && <p>Danh sách đang trống: không ai vào được app.</p>}
     </>}
   </section>;
 }
