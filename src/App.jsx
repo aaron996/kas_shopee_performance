@@ -87,6 +87,7 @@ async function recordAccess(email) {
 
 export default function App() {
   const showToast = useToast();
+  const [deniedEmail, setDeniedEmail] = useState('');
   const [currentUser, setCurrentUser] = useState(() => {
     if (LOCAL_PREVIEW_USER) return LOCAL_PREVIEW_USER;
     try {
@@ -444,7 +445,8 @@ export default function App() {
           localStorage.setItem('ghn_user', JSON.stringify(userObj));
           setCurrentUser(userObj);
         } else {
-          showToast(`Tài khoản "${email}" chưa nằm trong danh sách được phép truy cập ứng dụng này. Vui lòng liên hệ Dev để được thêm vào danh sách.`, { tone: 'error', title: 'Truy cập bị từ chối', duration: 9000 });
+          setDeniedEmail(email);
+          showToast(`Tài khoản "${email}" chưa nằm trong danh sách được phép truy cập ứng dụng này. Bạn có thể gửi yêu cầu cấp quyền ở màn hình đăng nhập.`, { tone: 'error', title: 'Truy cập bị từ chối', duration: 9000 });
           supabase.auth.signOut();
           localStorage.removeItem('ghn_user');
           setCurrentUser(null);
@@ -952,6 +954,7 @@ export default function App() {
       {/* Authentication Protection Modal */}
       <AuthModal
         isOpen={!currentUser}
+        deniedEmail={deniedEmail}
       />
 
       {/* Mount only after the intro fully exits, so its focus trap cannot compete. */}

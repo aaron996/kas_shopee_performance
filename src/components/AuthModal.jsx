@@ -1,17 +1,50 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ShieldCheck, AlertCircle, Mail } from 'lucide-react';
 import { supabase } from '../utils/supabaseClient';
 import { checkEmailAllowed } from '../utils/authPolicy';
+import { submitAccessRequest } from '../utils/accessRequestClient';
 import ModalDialog from './ui/ModalDialog';
 import StatusNotice from './ui/StatusNotice';
 
-export default function AuthModal({ isOpen }) {
-  const [emailInput, setEmailInput] = useState('');
+export default function AuthModal({ isOpen, deniedEmail = '' }) {
+  const [emailInput, setEmailInput] = useState(deniedEmail);
+  // Email that was refused: the request-access form is bound to it, not to later typing.
+  const [requestEmail, setRequestEmail] = useState(deniedEmail);
+  const [requestName, setRequestName] = useState('');
+  const [requestReason, setRequestReason] = useState('');
+  const [requestHoneypot, setRequestHoneypot] = useState('');
+  const [requestState, setRequestState] = useState('idle'); // idle | sending | sent
+  const [requestError, setRequestError] = useState('');
+  const [requestResult, setRequestResult] = useState(null);
   const [errorMsg, setErrorMsg] = useState('');
   const [infoMsg, setInfoMsg] = useState('');
   const [loading, setLoading] = useState(false);
   const [isShaking, setIsShaking] = useState(false);
   const emailInputRef = useRef(null);
+
+  // Google sign-in is refused after the redirect; App passes the address back.
+  useEffect(() => {
+    if (!deniedEmail) return;
+    setEmailInput(deniedEmail);
+    setRequestEmail(deniedEmail);
+    setRequestState('idle');
+    setRequestError('');
+  }, [deniedEmail]);
+
+  const handleRequestAccess = async event => {
+    event.preventDefault();
+    if (requestState === 'sending') return;
+    setRequestState('sending');
+    setRequestError('');
+    try {
+      const result = await submitAccessRequest({ email: requestEmail, name: requestName, reason: requestReason, website: requestHoneypot });
+      setRequestResult(result);
+      setRequestState('sent');
+    } catch (err) {
+      setRequestError(err.message);
+      setRequestState('idle');
+    }
+  };
 
   const triggerShake = () => {
     setIsShaking(true);
@@ -101,7 +134,10 @@ export default function AuthModal({ isOpen }) {
     try {
       setLoading(true);
       if (!(await checkEmailAllowed(email, supabase))) {
-        setErrorMsg(`⚠️ Truy cập bị từ chối: Tài khoản "${email}" chưa nằm trong danh sách được phép truy cập hệ thống. Vui lòng liên hệ Dev để được thêm vào danh sách.`);
+        setErrorMsg(`⚠️ Truy cập bị từ chối: Tài khoản "${email}" chưa nằm trong danh sách được phép truy cập hệ thống. Bạn có thể gửi yêu cầu cấp quyền bên dưới.`);
+        setRequestEmail(email);
+        setRequestState('idle');
+        setRequestError('');
         triggerShake();
         return;
       }
@@ -168,6 +204,30 @@ export default function AuthModal({ isOpen }) {
               </div>
               {errorMsg}
             </StatusNotice>
+          )}
+
+          {requestEmail && (
+            <form className="auth-request" onSubmit={handleRequestAccess} aria-labelledby="auth-request-title">
+              {requestState === 'sent' ? (
+                <StatusNotice tone="success" role="status">
+                  {requestResult?.status === 'already_allowed'
+                    ? `Tài khoản "${requestEmail}" đã được cấp quyền. Hãy đăng nhập lại.`
+                    : `✓ Đã ghi nhận yêu cầu cho "${requestEmail}". Dev sẽ xem và duyệt; khi được duyệt bạn đăng nhập lại là vào được.`}
+                </StatusNotice>
+              ) : (<>
+                <h3 id="auth-request-title">Xin cấp quyền truy cập</h3>
+                <p>Yêu cầu sẽ được gửi tới Dev để duyệt cho <strong>{requestEmail}</strong>.</p>
+                <label htmlFor="auth-request-name">Họ tên (không bắt buộc)</label>
+                <input id="auth-request-name" type="text" className="filter-input" maxLength={120} value={requestName} disabled={requestState === 'sending'} onChange={e => setRequestName(e.target.value)} />
+                <label htmlFor="auth-request-reason">Lý do / bộ phận (không bắt buộc)</label>
+                <textarea id="auth-request-reason" className="filter-input" maxLength={500} rows={2} value={requestReason} disabled={requestState === 'sending'} onChange={e => setRequestReason(e.target.value)} />
+                <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="auth-request-hp" value={requestHoneypot} onChange={e => setRequestHoneypot(e.target.value)} />
+                {requestError && <p role="alert" className="auth-request-error">{requestError}</p>}
+                <button type="submit" className="nav-btn primary" disabled={requestState === 'sending'}>
+                  {requestState === 'sending' ? 'Đang gửi…' : 'Gửi yêu cầu cấp quyền'}
+                </button>
+              </>)}
+            </form>
           )}
 
           {infoMsg && (
