@@ -42,6 +42,10 @@
       "destination": "/api/snapshot-token?__route=oauth-token"
     },
     {
+      "source": "/api/access-request",
+      "destination": "/api/snapshot-token?__route=access-request"
+    },
+    {
       "source": "/snapshot",
       "destination": "/api/snapshot-page"
     },

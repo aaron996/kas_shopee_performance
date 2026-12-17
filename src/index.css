@@ -5108,6 +5108,13 @@ body.dark-mode .kpi-table-tab.active {
 .role-self { color: var(--text-muted); white-space: nowrap; }
 .role-settings .role-settings-error { color: var(--danger-fg, #a13b2a); }
 .role-settings-pagination span { margin-right: auto; }
+.auth-request { display: grid; gap: 0.4rem; margin-bottom: 1.25rem; padding: 0.9rem; border: 1px solid var(--border-strong); border-radius: 10px; background: var(--surface-hover); }
+.auth-request h3 { margin: 0; font-size: 0.95rem; }
+.auth-request p { margin: 0; font-size: 0.82rem; color: var(--text-muted); }
+.auth-request label { font-size: 0.8rem; font-weight: 600; }
+.auth-request .filter-input { width: 100%; padding: 0.5rem 0.7rem; border-radius: 8px; font: inherit; resize: vertical; }
+.auth-request .auth-request-error { color: var(--danger-fg, #a13b2a); }
+.auth-request-hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
 .role-tab.is-active { background: var(--ghn-blue); color: white; border-color: var(--ghn-blue); }
 
 .header-cod-filters { min-width: 0; gap: 6px; }

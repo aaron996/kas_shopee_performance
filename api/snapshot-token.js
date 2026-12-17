@@ -2,6 +2,7 @@ import { issueSnapshotToken, isSnapshotSecret } from '../server/snapshot/token.j
 import { sendJson } from '../server/chat/sse.js';
 import { createMcpHandler } from '../server/mcp/handler.js';
 import { createOAuthHandlers } from '../server/mcp/oauth.js';
+import { createAccessRequestHandler } from '../server/access-request/handler.js';
 
 export const maxDuration = 60;
 
@@ -33,7 +34,7 @@ export function createSnapshotTokenHandler(dependencies = {}) {
 
 // Keep /api/mcp and its OAuth endpoints independent at their public URLs
 // while sharing this unauthenticated (secret-gated) utility function's
-// deployment slot: the project is already at the Hobby plan's 12 Serverless
+// deployment slot (also the public /api/access-request sign-in help): the project is already at the Hobby plan's 12 Serverless
 // Functions cap. See docs/mcp-server.md.
 const MCP_ROUTES = [
   { pathname: '/api/mcp', flag: 'mcp', handlerKey: 'mcp' },
@@ -42,11 +43,12 @@ const MCP_ROUTES = [
   { pathname: '/api/oauth/register', flag: 'oauth-register', handlerKey: 'register' },
   { pathname: '/api/oauth/authorize', flag: 'oauth-authorize', handlerKey: 'authorize' },
   { pathname: '/api/oauth/callback', flag: 'oauth-callback', handlerKey: 'callback' },
-  { pathname: '/api/oauth/token', flag: 'oauth-token', handlerKey: 'token' }
+  { pathname: '/api/oauth/token', flag: 'oauth-token', handlerKey: 'token' },
+  { pathname: '/api/access-request', flag: 'access-request', handlerKey: 'accessRequest' }
 ];
 
-export function createSnapshotTokenOrMcpHandler({ snapshotToken = createSnapshotTokenHandler(), mcp = createMcpHandler(), oauth = createOAuthHandlers() } = {}) {
-  const handlers = { mcp, ...oauth };
+export function createSnapshotTokenOrMcpHandler({ snapshotToken = createSnapshotTokenHandler(), mcp = createMcpHandler(), oauth = createOAuthHandlers(), accessRequest = createAccessRequestHandler() } = {}) {
+  const handlers = { mcp, accessRequest, ...oauth };
   return (req, res) => {
     const url = new URL(req.url || '/', 'http://localhost');
     const route = MCP_ROUTES.find(r => url.pathname === r.pathname || url.searchParams.get('__route') === r.flag);
