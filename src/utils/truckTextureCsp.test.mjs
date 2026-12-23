@@ -17,7 +17,7 @@ test('production CSP permits embedded GLB textures through both browser image lo
   }
   assert.deepEqual(directives.get('script-src'), ["'self'"]);
   assert.deepEqual(directives.get('object-src'), ["'none'"]);
-  assert.deepEqual(directives.get('frame-ancestors'), ["'self'", 'https://ka-control-tower.vercel.app']);
+  assert.deepEqual(directives.get('frame-ancestors'), ["'self'", 'https://ka-control-tower.vercel.app', 'https://ka-control-tower.thanhgo.com']);
 });
 
 test('production CSP permits ranking radio storage audio and local upload metadata', () => {
