@@ -20,7 +20,8 @@ Control Tower (host, phụ trách bởi chị Quyên), thay vì build lại UI.
   );
   ```
 - **`vercel.json`**: thêm header `Content-Security-Policy: frame-ancestors
-  'self' https://ka-control-tower.vercel.app` — domain thật của Control
+  'self' https://ka-control-tower.vercel.app
+  https://ka-control-tower.thanhgo.com` — hai domain thật của Control
   Tower. Trước khi có header này, app không set X-Frame-Options/CSP nào cả
   nên đã nhúng được từ bất kỳ domain nào; thêm header là để giới hạn lại
   đúng domain host, không phải để mở thêm quyền. Nếu Control Tower đổi
@@ -103,8 +104,8 @@ trong iframe — mở ở cửa sổ popup top-level thay vì điều hướng t
     giá trị này mà không test lại toàn bộ luồng đăng nhập nhúng.
 
 **Việc cần làm thủ công (ngoài code) trước khi deploy:** thêm
-`https://kas-shopee-performance.vercel.app/auth/popup-callback` vào danh
-sách **Redirect URLs** được phép trong Supabase Dashboard → Authentication
+`https://kas-shopee-performance.vercel.app/auth/popup-callback` và
+`https://kasshopee.thanhgo.com/auth/popup-callback` vào danh sách **Redirect URLs** được phép trong Supabase Dashboard → Authentication
 → URL Configuration — nếu không, Supabase sẽ từ chối redirect về trang này
 sau khi đăng nhập Google xong.
 
