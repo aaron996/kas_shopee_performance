@@ -45,7 +45,7 @@
  * Muốn đổi Spreadsheet ID / gid các tab thì sửa các hằng số ngay dưới đây.
  */
 
-const SUPABASE_URL = 'https://iyjsihwgnzcytbojvoom.supabase.co';
+const SUPABASE_URL = 'https://hfzhcsupgzrcsdexloto.supabase.co';
 
 // BI đổ data về Sheet lúc 8h15 mỗi ngày — chừa thêm buffer, không chạy sync
 // trước giờ này. Đây là chốt chặn Ở CODE, độc lập với trigger: dù trigger có

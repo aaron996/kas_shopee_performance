@@ -16,7 +16,7 @@
  * trước để đối chiếu counts, rồi mới chạy `syncGoiDauCodSmsSnapshot()`.
  */
 
-const COD_SMS_SUPABASE_URL = 'https://iyjsihwgnzcytbojvoom.supabase.co';
+const COD_SMS_SUPABASE_URL = 'https://hfzhcsupgzrcsdexloto.supabase.co';
 const COD_SMS_SHEET_NAME = 'goi_dau_COD';
 const COD_SMS_CONFLICTS_SHEET_NAME = 'goi_dau_COD_conflicts';
 const COD_SMS_RPC_NAME = 'sync_kas_cod_suspicion_snapshot';

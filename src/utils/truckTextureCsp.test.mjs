@@ -22,5 +22,5 @@ test('production CSP permits embedded GLB textures through both browser image lo
 
 test('production CSP permits ranking radio storage audio and local upload metadata', () => {
   // The upload manager reads duration from a local blob URL before uploading to storage.
-  assert.deepEqual(directives.get('media-src'), ["'self'", 'blob:', 'https://iyjsihwgnzcytbojvoom.supabase.co']);
+  assert.deepEqual(directives.get('media-src'), ["'self'", 'blob:', 'https://hfzhcsupgzrcsdexloto.supabase.co']);
 });
